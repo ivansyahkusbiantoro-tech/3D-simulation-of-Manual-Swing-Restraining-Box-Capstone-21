@@ -1,0 +1,3496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>Alat Perebah Sapi Manual Swing — Capstone Design Teknik Mesin UNS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-slate: #0F172A;
+      --bg-panel: rgba(15, 23, 42, 0.88);
+      --bg-card: rgba(30, 41, 59, 0.86);
+      --bg-elevated: rgba(51, 65, 85, 0.72);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-bright: rgba(56, 189, 248, 0.42);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --cyan: #38BDF8;
+      --cyan-soft: rgba(56, 189, 248, 0.15);
+      --emerald: #10B981;
+      --danger: #EF4444;
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-slate);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Full-Viewport 3D Canvas */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: radial-gradient(circle at 50% 38%, #1E293B 0%, #0F172A 62%, #070B14 100%);
+      z-index: 1;
+    }
+
+    #cad-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      outline: none;
+    }
+
+    /* Loading Overlay */
+    #loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #0F172A;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #loader-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-spinner {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.2);
+      border-top-color: var(--amber);
+      border-right-color: var(--cyan);
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .loader-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Floating Top Bar */
+    .top-bar {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .uns-badge {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(56, 189, 248, 0.2));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .uns-badge span:first-child {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--amber);
+      letter-spacing: 0.04em;
+    }
+
+    .uns-badge span:last-child {
+      font-size: 8px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    .title-stack {
+      min-width: 0;
+    }
+
+    .project-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .project-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Bilingual Segmented Toggle */
+    .lang-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 2px;
+      height: 44px;
+      align-items: center;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--cyan);
+      color: #0F172A;
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:active, .icon-btn:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    /* Live Telemetry HUD Pill */
+    .hud-pills {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      left: 10px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .hud-pill.amber .hud-dot {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    .hud-pill strong {
+      color: var(--text-primary);
+    }
+
+    /* Floating Part Inspector Card */
+    #inspector-card {
+      position: fixed;
+      top: calc(108px + var(--safe-top));
+      right: 10px;
+      z-index: 25;
+      width: min(310px, calc(100vw - 20px));
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      transform: translateY(-10px) scale(0.97);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: auto;
+    }
+
+    #inspector-card.visible {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .inspector-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0F172A;
+      background: var(--amber);
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+
+    .inspector-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .inspector-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-secondary);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .inspector-close:hover {
+      color: var(--text-primary);
+      border-color: var(--amber);
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .insp-cell {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .insp-cell.full {
+      grid-column: 1 / -1;
+    }
+
+    .insp-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .insp-value {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .insp-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Hint Toast */
+    .tap-hint {
+      position: fixed;
+      bottom: calc(40dvh + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.4s ease, bottom 0.3s ease;
+    }
+
+    .tap-hint.drawer-collapsed {
+      bottom: 72px;
+    }
+
+    .tap-hint.hidden {
+      opacity: 0;
+    }
+
+    /* Collapsible Bottom Sheet Drawer */
+    .bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      max-height: 39dvh;
+      background: var(--bg-panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border-subtle);
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      padding-bottom: var(--safe-bottom);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.3s ease;
+    }
+
+    .bottom-sheet.collapsed {
+      max-height: calc(56px + var(--safe-bottom));
+    }
+
+    .bottom-sheet.collapsed .sheet-body {
+      display: none;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      flex-shrink: 0;
+    }
+
+    .tab-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      flex: 1;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.55);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(245, 158, 11, 0.16));
+      border-color: var(--border-bright);
+      color: var(--text-primary);
+    }
+
+    .tab-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.18);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn.active .tab-num {
+      background: var(--amber);
+      color: #0F172A;
+    }
+
+    .collapse-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.25s ease, color 0.2s ease;
+    }
+
+    .bottom-sheet.collapsed .collapse-btn svg {
+      transform: rotate(180deg);
+    }
+
+    .sheet-body {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 10px 12px 12px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Controls in Tab 1: 3D & Explode */
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .slider-box {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+    }
+
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .slider-val {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.35), rgba(245, 158, 11, 0.45));
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 3px solid #0F172A;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 3px solid #0F172A;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #0F172A;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary.active {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip-btn {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+    }
+
+    .chip-btn.active {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    .chip-btn.amber-active {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .section-mini-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* Tab 2: 9-Step SOP */
+    .stepper-track {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+
+    .stepper-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .step-pill {
+      min-width: 44px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .step-pill.done {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .step-pill.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #0F172A;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.42);
+    }
+
+    .sop-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .sop-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .sop-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .sop-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .sop-desc {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+
+    .sop-safety {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--amber-soft);
+      border-left: 3px solid var(--amber);
+      font-size: 11px;
+      line-height: 1.4;
+      color: #FDE68A;
+    }
+
+    .sop-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 8px;
+    }
+
+    /* Tab 3: Specs & BoM */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .spec-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .spec-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .spec-k {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .spec-v {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 2px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .spec-v.plain {
+      font-family: 'Inter', sans-serif;
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .bom-search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .bom-input {
+      flex: 1;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-primary);
+      padding: 0 12px;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .bom-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .bom-table-wrap {
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(15, 23, 42, 0.65);
+    }
+
+    table.bom-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    .bom-table th {
+      text-align: left;
+      padding: 7px 8px;
+      background: rgba(30, 41, 59, 0.95);
+      color: var(--text-muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .bom-table td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    .bom-table tr {
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .bom-table tbody tr:hover,
+    .bom-table tbody tr.selected {
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .bom-table td.item-no {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--amber);
+      width: 34px;
+      text-align: center;
+    }
+
+    .bom-table td.part-name {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .bom-table td.qty-col {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--cyan);
+      text-align: center;
+      width: 40px;
+    }
+
+    /* Desktop enhancements while staying Mobile-First */
+    @media (min-width: 768px) {
+      .top-bar {
+        left: 16px;
+        right: 16px;
+        padding: 10px 14px;
+      }
+      .project-title { font-size: 15px; }
+      .project-sub { font-size: 11.5px; }
+      .hud-pills { left: 16px; top: calc(82px + var(--safe-top)); }
+      #inspector-card { right: 16px; top: calc(82px + var(--safe-top)); }
+      .bottom-sheet {
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(760px, calc(100vw - 32px));
+        bottom: 14px;
+        border-radius: 18px;
+        border: 1px solid var(--border-subtle);
+        max-height: 37dvh;
+      }
+      .bottom-sheet.collapsed {
+        max-height: 58px;
+      }
+      .spec-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .spec-card.wide {
+        grid-column: span 2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loader-overlay">
+    <div class="loader-spinner"></div>
+    <div class="loader-title" id="loader-title">MEMUAT MODEL CAD 3D...</div>
+    <div class="loader-sub">Teknik Mesin UNS • Improved Manual Swing Box</div>
+  </div>
+
+  <!-- Full-Viewport 3D WebGL Canvas -->
+  <div id="canvas-container">
+    <canvas id="cad-canvas"></canvas>
+  </div>
+
+  <!-- Compact Floating Header -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <div class="uns-badge" aria-label="UNS Mechanical Engineering">
+        <span>UNS</span>
+        <span>MECH</span>
+      </div>
+      <div class="title-stack">
+        <div class="project-title" data-i18n="projectTitle">Alat Perebah Sapi Manual Swing</div>
+        <div class="project-sub" data-i18n="projectSub">Pameran Capstone Design Teknik Mesin UNS • 1700×900 mm</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="lang-toggle" role="group" aria-label="Language toggle">
+        <button class="lang-btn active" id="btn-lang-id" type="button">ID</button>
+        <button class="lang-btn" id="btn-lang-en" type="button">EN</button>
+      </div>
+      <button class="icon-btn" id="btn-reset-cam" type="button" title="Reset Camera" aria-label="Reset Camera">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Telemetry HUD -->
+  <div class="hud-pills">
+    <div class="hud-pill" id="hud-mode">
+      <span class="hud-dot"></span>
+      <span data-i18n="hudAngleLabel">Sudut Rebah</span>: <strong id="hud-angle-val">0°</strong>
+    </div>
+    <div class="hud-pill amber" id="hud-explode">
+      <span class="hud-dot"></span>
+      <span data-i18n="hudExplodeLabel">Explode</span>: <strong id="hud-explode-val">0%</strong>
+    </div>
+  </div>
+
+  <!-- Floating Part Inspector Card -->
+  <aside id="inspector-card" aria-live="polite">
+    <div class="inspector-header">
+      <div>
+        <div class="inspector-badge" id="insp-badge">ITEM #1</div>
+        <div class="inspector-name" id="insp-name">Rangka A (Main Base)</div>
+      </div>
+      <button class="inspector-close" id="btn-close-insp" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="inspector-grid">
+      <div class="insp-cell">
+        <div class="insp-label" data-i18n="inspMaterial">Material</div>
+        <div class="insp-value" id="insp-material">Pipa Besi Hitam</div>
+      </div>
+      <div class="insp-cell">
+        <div class="insp-label" data-i18n="inspQty">Jumlah / Qty</div>
+        <div class="insp-value" id="insp-qty">1 unit</div>
+      </div>
+      <div class="insp-cell full">
+        <div class="insp-label" data-i18n="inspDim">Dimensi Utama</div>
+        <div class="insp-value" id="insp-dim">1700 × 800 × 200 mm</div>
+      </div>
+    </div>
+    <p class="insp-desc" id="insp-desc">Struktur rangka dasar utama penumpu beban sapi hingga 800 kg.</p>
+  </aside>
+
+  <!-- Gentle Tap Hint -->
+  <div class="tap-hint" id="tap-hint" data-i18n="tapHint">Ketuk komponen 3D untuk inspeksi • 1 jari putar • 2 jari zoom</div>
+
+  <!-- Collapsible Bottom Drawer -->
+  <section class="bottom-sheet" id="bottom-sheet">
+    <div class="sheet-header">
+      <div class="tab-strip" role="tablist">
+        <button class="tab-btn active" data-tab="explode" role="tab" aria-selected="true" type="button">
+          <span class="tab-num">1</span>
+          <span data-i18n="tabExplode">3D &amp; Explode</span>
+        </button>
+        <button class="tab-btn" data-tab="sop" role="tab" aria-selected="false" type="button">
+          <span class="tab-num">2</span>
+          <span data-i18n="tabSop">SOP 9 Langkah</span>
+        </button>
+        <button class="tab-btn" data-tab="specs" role="tab" aria-selected="false" type="button">
+          <span class="tab-num">3</span>
+          <span data-i18n="tabSpecs">Spek &amp; BoM</span>
+        </button>
+      </div>
+      <button class="collapse-btn" id="btn-collapse" type="button" aria-label="Toggle panel">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sheet-body">
+      <!-- TAB 1: 3D & EXPLODE -->
+      <div class="tab-pane active" id="pane-explode">
+        <div class="control-row">
+          <div class="slider-box">
+            <div class="slider-meta">
+              <span data-i18n="explodeSliderLabel">Tampilan Terurai (Exploded View)</span>
+              <span class="slider-val" id="explode-pct-label">0%</span>
+            </div>
+            <input type="range" id="explode-slider" min="0" max="100" value="0" step="1" />
+          </div>
+          <button class="btn-primary" id="btn-toggle-explode" type="button" data-i18n="btnExplode">Urai / Explode</button>
+        </div>
+
+        <div class="section-mini-label" data-i18n="viewToolsLabel">Tampilan &amp; Kamera</div>
+        <div class="chip-grid">
+          <button class="chip-btn active" id="toggle-cattle" type="button" data-i18n="toggleCattle">Model Sapi: ON</button>
+          <button class="chip-btn active" id="toggle-guides" type="button" data-i18n="toggleGuides">Garis Bantu: ON</button>
+          <button class="chip-btn" id="toggle-wireframe" type="button" data-i18n="toggleWire">Wireframe</button>
+          <button class="chip-btn" data-cam="iso" type="button" data-i18n="camIso">Isometri</button>
+          <button class="chip-btn" data-cam="front" type="button" data-i18n="camFront">Depan</button>
+          <button class="chip-btn" data-cam="side" type="button" data-i18n="camSide">Samping</button>
+          <button class="chip-btn" data-cam="top" type="button" data-i18n="camTop">Atas</button>
+        </div>
+
+        <div class="section-mini-label" data-i18n="subAsmLabel">Inspeksi Cepat Sub-Rakitan (Ketuk untuk Sorot)</div>
+        <div class="chip-grid" id="subasm-chips"></div>
+      </div>
+
+      <!-- TAB 2: 9-STEP SOP -->
+      <div class="tab-pane" id="pane-sop">
+        <div class="stepper-track" id="stepper-track"></div>
+        <div class="sop-card">
+          <div class="sop-title-row">
+            <div class="sop-title" id="sop-title">Langkah 1 — Pemasangan Seluruh Komponen Alat</div>
+            <div class="sop-badge" id="sop-badge">1 / 9</div>
+          </div>
+          <p class="sop-desc" id="sop-desc"></p>
+          <div class="sop-safety">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2" style="flex-shrink:0;margin-top:1px;">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span id="sop-safety-text"></span>
+          </div>
+        </div>
+        <div class="sop-controls">
+          <button class="btn-secondary" id="btn-sop-prev" type="button" data-i18n="btnPrev">← Sebelumnya</button>
+          <button class="btn-primary" id="btn-sop-play" type="button" data-i18n="btnAutoPlay">▶ Putar Otomatis</button>
+          <button class="btn-secondary" id="btn-sop-next" type="button" data-i18n="btnNext">Berikutnya →</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: SPECS & BOM -->
+      <div class="tab-pane" id="pane-specs">
+        <div class="spec-grid">
+          <div class="spec-card">
+            <div class="spec-k" data-i18n="specDimK">Dimensi Keseluruhan</div>
+            <div class="spec-v">1700 × 900 mm</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-k" data-i18n="specCapK">Kapasitas Beban Maks.</div>
+            <div class="spec-v">800 kg</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-k" data-i18n="specSfK">Faktor Keamanan (SF)</div>
+            <div class="spec-v">2.5 (FEA)</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-k" data-i18n="specActK">Sistem Penggerak</div>
+            <div class="spec-v" data-i18n="specActV">Katrol 1 Ton</div>
+          </div>
+          <div class="spec-card wide">
+            <div class="spec-k" data-i18n="specMatK">Material Rangka &amp; Lantai Utama</div>
+            <div class="spec-v plain" data-i18n="specMatV">Pipa Besi Hitam ASTM A36 / ST 37 (Ø73.15–88.9 mm, t 3–4 mm) &amp; Plat Bordes Galvanis</div>
+          </div>
+          <div class="spec-card wide">
+            <div class="spec-k" data-i18n="specMobK">Mobilitas &amp; Pengoperasian</div>
+            <div class="spec-v plain" data-i18n="specMobV">Manual Swing (0 Watt / Tanpa Listrik) • Portabel dengan 4 Roda Karet (2 Roda Rem + 2 Tanpa Rem)</div>
+          </div>
+        </div>
+
+        <div class="section-mini-label" data-i18n="bomTitle">Bill of Materials (17 Komponen — Ketuk Baris untuk Inspeksi 3D)</div>
+        <div class="bom-search-row">
+          <input type="search" class="bom-input" id="bom-search" placeholder="Cari komponen / material..." />
+        </div>
+        <div class="bom-table-wrap">
+          <table class="bom-table">
+            <thead>
+              <tr>
+                <th style="text-align:center;">No</th>
+                <th data-i18n="thPart">Nama Komponen</th>
+                <th data-i18n="thMat">Material</th>
+                <th style="text-align:center;" data-i18n="thQty">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="bom-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Three.js Import Map (CDN) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* =========================================================================
+       1. BILINGUAL DICTIONARY, 17-ITEM BoM, & 9-STEP SOP DATA (ID / EN)
+       ========================================================================= */
+    const UI_TEXT = {
+      id: {
+        loaderTitle: 'MEMUAT MODEL CAD 3D...',
+        projectTitle: 'Alat Perebah Sapi Manual Swing',
+        projectSub: 'Pameran Capstone Design Teknik Mesin UNS • 1700×900 mm',
+        hudAngleLabel: 'Sudut Rebah',
+        hudExplodeLabel: 'Explode',
+        inspMaterial: 'Material',
+        inspQty: 'Jumlah / Qty',
+        inspDim: 'Dimensi Utama',
+        tapHint: 'Ketuk komponen 3D untuk inspeksi • 1 jari putar • 2 jari zoom',
+        tabExplode: '3D & Explode',
+        tabSop: 'SOP 9 Langkah',
+        tabSpecs: 'Spek & BoM',
+        explodeSliderLabel: 'Tampilan Terurai (Exploded View)',
+        btnExplode: 'Urai / Explode',
+        btnAssemble: 'Rakit / Assemble',
+        viewToolsLabel: 'Tampilan & Kamera',
+        toggleCattleOn: 'Model Sapi: ON',
+        toggleCattleOff: 'Model Sapi: OFF',
+        toggleGuidesOn: 'Garis Bantu: ON',
+        toggleGuidesOff: 'Garis Bantu: OFF',
+        toggleWire: 'Wireframe',
+        camIso: 'Isometri',
+        camFront: 'Depan',
+        camSide: 'Samping',
+        camTop: 'Atas',
+        subAsmLabel: 'Inspeksi Cepat Sub-Rakitan (Ketuk untuk Sorot)',
+        btnPrev: '← Sebelumnya',
+        btnNext: 'Berikutnya →',
+        btnAutoPlay: '▶ Putar Otomatis',
+        btnPause: '⏸ Jeda Simulasi',
+        specDimK: 'Dimensi Keseluruhan',
+        specCapK: 'Kapasitas Beban Maks.',
+        specSfK: 'Faktor Keamanan (SF)',
+        specActK: 'Sistem Penggerak',
+        specActV: 'Katrol 1 Ton',
+        specMatK: 'Material Rangka & Lantai Utama',
+        specMatV: 'Pipa Besi Hitam ASTM A36 / ST 37 (Ø73.15–88.9 mm, t 3–4 mm) & Plat Bordes Galvanis',
+        specMobK: 'Mobilitas & Pengoperasian',
+        specMobV: 'Manual Swing (0 Watt / Tanpa Listrik) • Portabel dengan 4 Roda Karet (2 Roda Rem + 2 Tanpa Rem)',
+        bomTitle: 'Bill of Materials (17 Komponen — Ketuk Baris untuk Inspeksi 3D)',
+        bomPlaceholder: 'Cari komponen atau material...',
+        thPart: 'Nama Komponen',
+        thMat: 'Material',
+        thQty: 'Qty',
+        unitLabel: 'buah',
+        itemPrefix: 'ITEM'
+      },
+      en: {
+        loaderTitle: 'LOADING 3D CAD ASSEMBLY...',
+        projectTitle: 'Improved Manual Swing Cattle Restraining Box',
+        projectSub: 'UNS Mechanical Engineering Capstone Exhibition • 1700×900 mm',
+        hudAngleLabel: 'Tilt Angle',
+        hudExplodeLabel: 'Explode',
+        inspMaterial: 'Material',
+        inspQty: 'Quantity',
+        inspDim: 'Key Dimensions',
+        tapHint: 'Tap any 3D part to inspect • 1 finger orbit • 2 fingers zoom',
+        tabExplode: '3D & Explode',
+        tabSop: '9-Step SOP',
+        tabSpecs: 'Specs & BoM',
+        explodeSliderLabel: 'Exploded Assembly View',
+        btnExplode: 'Explode',
+        btnAssemble: 'Assemble',
+        viewToolsLabel: 'Display & Camera Views',
+        toggleCattleOn: 'Cattle Model: ON',
+        toggleCattleOff: 'Cattle Model: OFF',
+        toggleGuidesOn: 'Guide Lines: ON',
+        toggleGuidesOff: 'Guide Lines: OFF',
+        toggleWire: 'Wireframe',
+        camIso: 'Isometric',
+        camFront: 'Front',
+        camSide: 'Side',
+        camTop: 'Top',
+        subAsmLabel: 'Quick Sub-Assembly Inspector (Tap to Highlight)',
+        btnPrev: '← Previous',
+        btnNext: 'Next →',
+        btnAutoPlay: '▶ Auto-Play',
+        btnPause: '⏸ Pause',
+        specDimK: 'Overall Footprint',
+        specCapK: 'Max. Load Capacity',
+        specSfK: 'Design Safety Factor',
+        specActK: 'Actuation System',
+        specActV: '1-Ton Chain Hoist',
+        specMatK: 'Primary Structural & Floor Material',
+        specMatV: 'ASTM A36 / ST 37 Black Steel Pipe (Ø73.15–88.9 mm, t 3–4 mm) & Galvanized Bordes Plate',
+        specMobK: 'Mobility & Power Requirement',
+        specMobV: 'Manual Swing (Zero Electricity) • Portable on 4 Rubber Casters (2 Brake + 2 Non-Brake)',
+        bomTitle: 'Bill of Materials (17 Items — Tap Row to Inspect in 3D)',
+        bomPlaceholder: 'Search part name or material...',
+        thPart: 'Part Name',
+        thMat: 'Material',
+        thQty: 'Qty',
+        unitLabel: 'pcs',
+        itemPrefix: 'ITEM'
+      }
+    };
+
+    // Complete 17-Item BoM faithful to UNS Engineering Drawing "Alat Perebah Sapi BoM.pdf"
+    const BOM_DATA = [
+      {
+        id: 1, groupKey: 'rangkaA', qty: 1,
+        name: { id: 'Rangka A (Rangka Dasar Utama)', en: 'Frame A (Main Base Structure)' },
+        material: { id: 'Pipa Besi Hitam', en: 'Black Steel Pipe (ASTM A36)' },
+        dim: '1700 × 800 × 200 mm (Ø73.15 & Ø88.90 mm)',
+        desc: {
+          id: 'Rangka dasar stasioner dengan 4 bentang 425 mm dan 5 soket pipa 3" belakang untuk menopang Rangka C dan beban sapi hingga 800 kg.',
+          en: 'Stationary base platform with four 425 mm bays and five rear 3" receiver sockets supporting Frame C and livestock loads up to 800 kg.'
+        }
+      },
+      {
+        id: 2, groupKey: 'rangkaB', qty: 1,
+        name: { id: 'Rangka B (Rangka Rebah / Swing Cradle)', en: 'Frame B (Swinging Tipping Cradle)' },
+        material: { id: 'Pipa Besi Hitam', en: 'Black Steel Pipe (ASTM A36)' },
+        dim: '1700 × 1700 mm + Penumpu Kepala 500×200 mm (Ø73.15 mm)',
+        desc: {
+          id: 'Rangka dinding ayun 4×4 grid yang berputar mulus 0°–90° menuju lantai dan berubah menjadi ranjang beroda saat pasak engsel dilepas.',
+          en: '4×4 grid swinging cradle wall that pivots smoothly from 0° to 90° onto its casters, converting into a mobile rolling bed when unpinned.'
+        }
+      },
+      {
+        id: 3, groupKey: 'rangkaC', qty: 1,
+        name: { id: 'Rangka C (Rangka Penopang Katrol)', en: 'Frame C (Rear Hoist Gantry Frame)' },
+        material: { id: 'Pipa Besi Hitam', en: 'Black Steel Pipe (ASTM A36)' },
+        dim: '1700 × 2400 × 200 mm (Ø73.15 mm)',
+        desc: {
+          id: 'Rangka portal belakang setinggi 2400 mm dengan kolom penopang belakang 2100 mm sebagai dudukan utama Katrol 1 Ton.',
+          en: '2400 mm tall rear gantry wall with dual 2100 mm rear stabilizer columns serving as the overhead anchor for the 1-Ton Chain Hoist.'
+        }
+      },
+      {
+        id: 4, groupKey: 'rangkaD', qty: 2,
+        name: { id: 'Rangka D (Pintu Depan & Belakang)', en: 'Frame D (Removable Front & Rear Gates)' },
+        material: { id: 'Pipa Besi Hitam', en: 'Black Steel Pipe (ASTM A36)' },
+        dim: '800 × 700 mm (Grid 600 × 700 mm, pin 200 mm)',
+        desc: {
+          id: 'Sepasang pintu pembatas ujung depan dan belakang dengan pin engsel drop-in yang mudah dibuka atau dicopot sebelum proses rebah.',
+          en: 'Pair of front and rear containment gates with drop-in hinge pins that swing open or lift off prior to the tipping sequence.'
+        }
+      },
+      {
+        id: 5, groupKey: 'alasA', qty: 1,
+        name: { id: 'Alas Rangka A (Lantai Pijakan)', en: 'Base Floor Plate A (Chequered Deck)' },
+        material: { id: 'Plat Bordes Galvanis', en: 'Galvanized Chequered Plate' },
+        dim: '1700 × 800 × 4 mm (Notch 210×30 mm)',
+        desc: {
+          id: 'Pelat lantai bordes galvanis anti-selip di atas Rangka A agar kaki sapi stabil dan tidak tergelincir saat digiring masuk.',
+          en: 'Anti-slip galvanized diamond tread floor plate mounted atop Frame A to keep livestock hooves stable during entry.'
+        }
+      },
+      {
+        id: 6, groupKey: 'alasB', qty: 1,
+        name: { id: 'Alas Rangka B (Dinding / Bed Rebah)', en: 'Cradle Deck Plate B (Chequered Bed)' },
+        material: { id: 'Plat Bordes Galvanis', en: 'Galvanized Chequered Plate' },
+        dim: '1700 × 900 × 4 mm',
+        desc: {
+          id: 'Pelat bordes galvanis pada sisi dalam Rangka B yang menopang tubuh sapi secara merata saat direbahkan ke posisi horizontal 90°.',
+          en: 'Galvanized tread plate mounted on the inner face of Frame B providing uniform torso support once tilted 90° horizontal.'
+        }
+      },
+      {
+        id: 7, groupKey: 'platPipa3', qty: 5,
+        name: { id: 'Plat Pipa 3 inchi', en: '3-Inch Pipe Foot Plates' },
+        material: { id: 'Plat Besi', en: 'Carbon Steel Plate' },
+        dim: '150 × 150 × 3 mm (Lubang Ø88.90 mm)',
+        desc: {
+          id: 'Lima pelat tapak baja di bawah kaki soket 3" Rangka A untuk mendistribusikan beban aksial ke permukaan lantai secara aman.',
+          en: 'Five steel base footplates welded under Frame A rear 3" sockets to spread vertical reaction loads safely onto the floor.'
+        }
+      },
+      {
+        id: 8, groupKey: 'platPipa25', qty: 3,
+        name: { id: 'Plat Pipa 2.5 inchi', en: '2.5-Inch Pipe Foot Plates' },
+        material: { id: 'Plat Besi', en: 'Carbon Steel Plate' },
+        dim: '150 × 150 × 3 mm (Lubang Ø73.15 mm)',
+        desc: {
+          id: 'Tiga pelat tapak baja pada kaki depan 2.5" Rangka A yang menjaga kestabilan tumpuan saat momen rebah bekerja.',
+          en: 'Three steel footplates beneath Frame A front 2.5" legs maintaining base stability under tipping moments.'
+        }
+      },
+      {
+        id: 9, groupKey: 'platRoda', qty: 4,
+        name: { id: 'Plat Roda', en: 'Caster Mounting Plates' },
+        material: { id: 'Plat Besi', en: 'Carbon Steel Plate' },
+        dim: '200 × 200 × 2 mm (Pola Baut 110×85 mm)',
+        desc: {
+          id: 'Empat pelat dudukan baja yang dilas pada sisi luar Rangka B sebagai bracket pemasangan roda kastor karet.',
+          en: 'Four steel mounting plates welded to the outer face of Frame B serving as caster wheel brackets.'
+        }
+      },
+      {
+        id: 10, groupKey: 'rodaRem', qty: 2,
+        name: { id: 'Roda Rem (Kastor Pengunci)', en: 'Swivel Brake Casters' },
+        material: { id: 'Roda Karet', en: 'Heavy-Duty Rubber Caster' },
+        dim: 'Ø125 mm × 40 mm + Pedal Rem',
+        desc: {
+          id: 'Dua roda kastor karet dengan pedal rem pengunci di sisi kepala Rangka B; menyentuh tanah saat rebah 90° agar ranjang terkunci stabil.',
+          en: 'Two rubber swivel casters with foot-operated brake pedals on the head side of Frame B; lock the bed stationary once tilted 90°.'
+        }
+      },
+      {
+        id: 11, groupKey: 'rodaTanpaRem', qty: 2,
+        name: { id: 'Roda Tanpa Rem', en: 'Non-Brake Swivel Casters' },
+        material: { id: 'Roda Karet', en: 'Heavy-Duty Rubber Caster' },
+        dim: 'Ø125 mm × 40 mm',
+        desc: {
+          id: 'Dua roda kastor karet bebas di sisi belakang Rangka B untuk memudahkan mobilisasi alat dan pemindahan ranjang rebah.',
+          en: 'Two free-rolling rubber swivel casters on the rear end of Frame B enabling effortless transport and rolling bed positioning.'
+        }
+      },
+      {
+        id: 12, groupKey: 'engselPerebah', qty: 4,
+        name: { id: 'Engsel Perebah', en: 'Tipping Hinge Sleeves' },
+        material: { id: 'Pipa Besi Hitam', en: 'Black Steel Pipe' },
+        dim: 'Ø42.16 OD × Ø36.58 ID × 100 mm',
+        desc: {
+          id: 'Empat selongsong pipa engsel sejajar sumbu rebah antara Rangka A dan Rangka B yang memandu rotasi 0°–90° secara presisi.',
+          en: 'Four coaxial steel pipe sleeves along the pivot axis between Frame A and Frame B guiding smooth 0°–90° rotation.'
+        }
+      },
+      {
+        id: 13, groupKey: 'batangEngsel', qty: 2,
+        name: { id: 'Batang Engsel Rebah (Pasak Pengunci)', en: 'Hinge Pivot Locking Pins' },
+        material: { id: 'Pipa Besi Hitam', en: 'Black Steel Pipe' },
+        dim: 'Ø33.53 mm × L 300 mm (Gagang T 200 mm)',
+        desc: {
+          id: 'Dua pasak poros berbentuk T yang mengunci engsel perebah saat proses tipping dan ditarik keluar di Langkah 7 untuk memisahkan bed.',
+          en: 'Two T-handle pivot pins locking the tipping hinge during rotation and pulled out in Step 7 to detach the rolling bed.'
+        }
+      },
+      {
+        id: 14, groupKey: 'engselPintu', qty: 8,
+        name: { id: 'Engsel Pintu', en: 'Gate Hinge Sleeves' },
+        material: { id: 'Pipa Besi Hitam', en: 'Black Steel Pipe' },
+        dim: 'Ø42.16 OD × Ø36.58 ID × 100 mm',
+        desc: {
+          id: 'Delapan selongsong engsel vertikal pada sisi Rangka B dan C untuk menopang pin pintu Rangka D agar mudah dibuka atau dilepas.',
+          en: 'Eight vertical pipe sleeves mounted on Frames B and C receiving the drop-in pins of Frame D gates.'
+        }
+      },
+      {
+        id: 15, groupKey: 'pengaitB', qty: 1,
+        name: { id: 'Pengait Rangka B', en: 'Frame B Pulley Hook' },
+        material: { id: 'Besi Beton', en: 'Deformed Steel Rebar' },
+        dim: 'Ø13.72 mm • L 115 mm × W 90 mm (R51.86)',
+        desc: {
+          id: 'Kait besi beton di pipa atas tengah Rangka B sebagai titik cantolan hook bawah Katrol 1 Ton saat mengendalikan penurunan rangka.',
+          en: 'Bent rebar U-hook at the top center rail of Frame B receiving the lower hook of the 1-Ton Pulley during controlled lowering.'
+        }
+      },
+      {
+        id: 16, groupKey: 'pengaitC', qty: 1,
+        name: { id: 'Pengait Rangka C', en: 'Frame C Overhead Pulley Hook' },
+        material: { id: 'Besi Beton', en: 'Deformed Steel Rebar' },
+        dim: 'Ø13.72 mm • L 235 mm × W 90 mm (R51.86)',
+        desc: {
+          id: 'Kait kantilever besi beton di puncak Rangka C (tinggi 2400 mm) tempat menggantung blok utama Katrol 1 Ton tepat di atas koridor.',
+          en: 'Cantilevered rebar hook at the top rail of Frame C (2400 mm height) suspending the 1-Ton Chain Hoist directly above the box.'
+        }
+      },
+      {
+        id: 17, groupKey: 'katrol', qty: 1,
+        name: { id: 'Katrol 1 Ton (Chain Block)', en: '1-Ton Chain Hoist Pulley' },
+        material: { id: 'Baja Paduan', en: 'Alloy Steel' },
+        dim: 'Kapasitas 1000 kg • Rantai Baja Paduan',
+        desc: {
+          id: 'Katrol rantai manual berkapasitas 1 ton yang memungkinkan 1–2 operator menurunkan Rangka B dan sapi secara lembut tanpa listrik.',
+          en: 'Manual 1-ton alloy steel chain hoist allowing 1–2 operators to gently lower Frame B and restrained cattle with zero electricity.'
+        }
+      }
+    ];
+
+    // Quick Sub-Assembly Inspector Chips
+    const SUB_ASSEMBLIES = [
+      { key: 'rangkaA', itemId: 1, label: { id: 'Rangka A', en: 'Frame A' } },
+      { key: 'rangkaB', itemId: 2, label: { id: 'Rangka B (Rebah)', en: 'Frame B (Swing)' } },
+      { key: 'rangkaC', itemId: 3, label: { id: 'Rangka C (Katrol)', en: 'Frame C (Gantry)' } },
+      { key: 'rangkaD', itemId: 4, label: { id: 'Rangka D (Pintu)', en: 'Frame D (Gates)' } },
+      { key: 'alasA', itemId: 5, label: { id: 'Alas Bordes A & B', en: 'Floor Plates A & B' } },
+      { key: 'batangEngsel', itemId: 13, label: { id: 'Engsel & Pasak', en: 'Hinges & Pins' } },
+      { key: 'rodaRem', itemId: 10, label: { id: 'Roda & Rem', en: 'Wheels & Brakes' } },
+      { key: 'katrol', itemId: 17, label: { id: 'Katrol 1 Ton', en: '1-Ton Pulley' } }
+    ];
+
+    // 9-Step Operational SOP Data + Kinematic Keyframes + Camera Auto-Framing
+    const SOP_STEPS = [
+      {
+        step: 1,
+        title: {
+          id: 'Langkah 1 — Pemasangan Seluruh Komponen Alat',
+          en: 'Step 1 — Full Device Assembly & Lock Check'
+        },
+        desc: {
+          id: 'Seluruh rangka (Rangka A, B, C, dan kedua pintu Rangka D), pelat lantai bordes galvanis, serta 2 pasak engsel perebah terpasang terkunci dalam kondisi siap pakai.',
+          en: 'All frames (Base A, Swinging B, Gantry C, and both Gate D panels), galvanized bordes plates, and both hinge locking pins are assembled and locked ready.'
+        },
+        safety: {
+          id: 'K3: Pastikan kedua Batang Engsel Rebah masuk penuh ke 4 selongsong Engsel Perebah dan alat berdiri di lantai rata.',
+          en: 'Safety: Verify both T-handle hinge pins are fully seated in the 4 tipping sleeves and the unit rests on level ground.'
+        },
+        state: {
+          gateRear: 0, gateFront: 0, gateDetach: 0,
+          cattleX: 2.35, cattleVisible: false,
+          strap: 0, pulleyMounted: 0, pulleyHooked: 0,
+          tiltDeg: 0, pinsOut: 0, bedRoll: 0, slaughterZone: 0
+        },
+        cam: { pos: [4.0, 2.85, 4.35], target: [0, 0.72, 0.05] }
+      },
+      {
+        step: 2,
+        title: {
+          id: 'Langkah 2 — Menggiring Sapi ke Dalam Alat',
+          en: 'Step 2 — Guiding Cattle into the Box'
+        },
+        desc: {
+          id: 'Pintu belakang (Rangka D kanan) dibuka lebar, sapi digiring tenang masuk melangkah di atas Alas Rangka A anti-selip dengan kepala menghadap sisi penumpu kiri, lalu pintu ditutup kembali.',
+          en: 'Rear gate (Frame D) swings open; the animal walks calmly onto the anti-slip galvanized floor plate A with its head aligned to the left head-support extension, then the gate closes.'
+        },
+        safety: {
+          id: 'K3: Hindari gerakan mendadak di belakang sapi; tutup Rangka D segera setelah keempat kaki berada mantap di atas pelat bordes.',
+          en: 'Safety: Avoid sudden movement behind the livestock; close rear gate D once all four hooves stand squarely on the floor plate.'
+        },
+        state: {
+          gateRear: 0.95, gateFront: 0, gateDetach: 0,
+          cattleX: 0.0, cattleVisible: true,
+          strap: 0, pulleyMounted: 0, pulleyHooked: 0,
+          tiltDeg: 0, pinsOut: 0, bedRoll: 0, slaughterZone: 0
+        },
+        cam: { pos: [4.1, 2.55, 3.6], target: [0.1, 0.72, 0] }
+      },
+      {
+        step: 3,
+        title: {
+          id: 'Langkah 3 — Memasang Strap ke Tubuh Sapi & Rangka',
+          en: 'Step 3 — Fastening Restraining Straps'
+        },
+        desc: {
+          id: 'Dua tali pengikat ratchet tugas berat (biru) dilingkarkan mengelilingi dada dan perut sapi lalu dikencangkan erat pada pipa Rangka B agar tubuh sapi menyatu aman dengan rangka rebah.',
+          en: 'Two heavy-duty blue ratchet restraining straps wrap snugly around the chest and flank of the animal and tension tightly to Frame B so the body moves securely as one unit.'
+        },
+        safety: {
+          id: 'K3: Kencangkan ratchet strap secukupnya tanpa menekan leher atau menghambat pernapasan hewan.',
+          en: 'Safety: Tension ratchet straps firmly without pinching the neck or restricting the animal’s breathing.'
+        },
+        state: {
+          gateRear: 0, gateFront: 0, gateDetach: 0,
+          cattleX: 0.0, cattleVisible: true,
+          strap: 1, pulleyMounted: 0, pulleyHooked: 0,
+          tiltDeg: 0, pinsOut: 0, bedRoll: 0, slaughterZone: 0
+        },
+        cam: { pos: [1.0, 2.15, 4.3], target: [-0.08, 0.72, 0.1] }
+      },
+      {
+        step: 4,
+        title: {
+          id: 'Langkah 4 — Mencantolkan Katrol 1 Ton di Rangka',
+          en: 'Step 4 — Attaching the 1-Ton Chain Hoist'
+        },
+        desc: {
+          id: 'Katrol 1 Ton baja paduan digantung pada Pengait Rangka C (tinggi 2400 mm), kemudian hook rantai bawah diturunkan dan dicantolkan erat ke Pengait Rangka B.',
+          en: 'The 1-ton alloy steel chain hoist is suspended from overhead Frame C Hook (2400 mm), and the lower load hook latches firmly onto Frame B Hook.'
+        },
+        safety: {
+          id: 'K3: Pastikan safety latch pada hook atas & bawah katrol tertutup rapat dan rantai tidak terpuntir sebelum menahan beban.',
+          en: 'Safety: Confirm both upper and lower hook safety latches are closed and the load chain is untwisted prior to tensioning.'
+        },
+        state: {
+          gateRear: 0, gateFront: 0, gateDetach: 0,
+          cattleX: 0.0, cattleVisible: true,
+          strap: 1, pulleyMounted: 1, pulleyHooked: 1,
+          tiltDeg: 0, pinsOut: 0, bedRoll: 0, slaughterZone: 0
+        },
+        cam: { pos: [3.4, 2.9, 3.8], target: [0, 1.0, 0] }
+      },
+      {
+        step: 5,
+        title: {
+          id: 'Langkah 5 — Pencopotan / Pembukaan Rangka D (Pintu)',
+          en: 'Step 5 — Opening & Removing Gate Frame D'
+        },
+        desc: {
+          id: 'Pin pengait pintu Rangka D pada sisi Rangka B dilepas dan kedua Rangka D dibuka 90° keluar (atau diangkat lepas dari Engsel Pintu) agar jalur ayunan Rangka B bebas hambatan.',
+          en: 'Both front and rear Frame D gates are unlatched from Frame B and swung 90° clear (or lifted off the gate hinge sleeves) to clear the tipping arc.'
+        },
+        safety: {
+          id: 'K3: Pastikan katrol sudah menahan sedikit tegangan Rangka B sebelum melepaskan kunci kedua pintu Rangka D.',
+          en: 'Safety: Maintain light pre-tension on the chain hoist before unlatching both Frame D end gates.'
+        },
+        state: {
+          gateRear: 1, gateFront: 1, gateDetach: 0.35,
+          cattleX: 0.0, cattleVisible: true,
+          strap: 1, pulleyMounted: 1, pulleyHooked: 1,
+          tiltDeg: 0, pinsOut: 0, bedRoll: 0, slaughterZone: 0
+        },
+        cam: { pos: [3.95, 2.6, 3.75], target: [0, 0.78, 0] }
+      },
+      {
+        step: 6,
+        title: {
+          id: 'Langkah 6 — Pengerekan Katrol & Rangka Rebah Turun 90°',
+          en: 'Step 6 — Operating Hoist & Tilting Frame B (0° → 90°)'
+        },
+        desc: {
+          id: 'Operator mengulur rantai Katrol 1 Ton perlahan sehingga Rangka B (rangka rebah) beserta sapi berputar mulus dari 0° ke 90° hingga keempat roda karet mendarat lembut di lantai tanpa benturan.',
+          en: 'The operator pays out the 1-Ton Chain Hoist smoothly, tilting Frame B and the strapped animal gently from 0° to 90° until all 4 rubber casters settle softly on the floor with zero impact trauma.'
+        },
+        safety: {
+          id: 'K3: Area depan rangka (+1.8 m) harus steril dari kaki operator saat Rangka B berayun turun ke posisi horizontal.',
+          en: 'Safety: Keep the front swing zone (+1.8 m) completely clear of personnel while Frame B lowers to horizontal.'
+        },
+        state: {
+          gateRear: 1, gateFront: 1, gateDetach: 0.35,
+          cattleX: 0.0, cattleVisible: true,
+          strap: 1, pulleyMounted: 1, pulleyHooked: 1,
+          tiltDeg: 90, pinsOut: 0, bedRoll: 0, slaughterZone: 0
+        },
+        cam: { pos: [4.25, 2.75, 4.1], target: [0, 0.55, 0.7] }
+      },
+      {
+        step: 7,
+        title: {
+          id: 'Langkah 7 — Pencopotan Pasak Pengunci Engsel',
+          en: 'Step 7 — Removing Hinge Locking Pins'
+        },
+        desc: {
+          id: 'Setelah Rangka B bertumpu penuh pada 4 roda karet (dengan Roda Rem terkunci), kedua Batang Engsel Rebah (pasak T) ditarik keluar ke kiri dan kanan dari Engsel Perebah.',
+          en: 'Once Frame B rests horizontally on its 4 casters (with brake casters locked), both T-handle Hinge Pivot Pins are slid outward from the hinge sleeves to decouple the frame.'
+        },
+        safety: {
+          id: 'K3: Kunci pedal Roda Rem terlebih dahulu sebelum menarik kedua pasak engsel agar ranjang tidak bergeser tak terduga.',
+          en: 'Safety: Engage the two brake caster pedals before pulling the hinge pins so the rolling bed cannot shift unexpectedly.'
+        },
+        state: {
+          gateRear: 1, gateFront: 1, gateDetach: 0.35,
+          cattleX: 0.0, cattleVisible: true,
+          strap: 1, pulleyMounted: 1, pulleyHooked: 1,
+          tiltDeg: 90, pinsOut: 1, bedRoll: 0, slaughterZone: 0
+        },
+        cam: { pos: [3.4, 1.95, 3.35], target: [0, 0.25, 0.55] }
+      },
+      {
+        step: 8,
+        title: {
+          id: 'Langkah 8 — Pencopotan Katrol 1 Ton',
+          en: 'Step 8 — Detaching the 1-Ton Pulley'
+        },
+        desc: {
+          id: 'Hook bawah Katrol 1 Ton dilepaskan dari Pengait Rangka B dan ditarik ke atas (atau dilepas), sehingga area kerja di sekitar sapi bersih dari rantai dan ranjang beroda dapat digeser keluar.',
+          en: 'The lower hoist hook is unlatched from Frame B and retracted/removed, clearing all overhead chains so the wheeled cradle bed rolls smoothly away from the gantry.'
+        },
+        safety: {
+          id: 'K3: Pastikan ketegangan rantai sudah nol sebelum melepas hook dari Pengait Rangka B; kunci kembali Roda Rem di titik kerja.',
+          en: 'Safety: Verify chain tension is fully slack before unhooking from Frame B; re-lock brake casters at the working position.'
+        },
+        state: {
+          gateRear: 1, gateFront: 1, gateDetach: 0.35,
+          cattleX: 0.0, cattleVisible: true,
+          strap: 1, pulleyMounted: 0.25, pulleyHooked: 0,
+          tiltDeg: 90, pinsOut: 1, bedRoll: 0.45, slaughterZone: 0
+        },
+        cam: { pos: [4.25, 2.75, 4.4], target: [0, 0.45, 0.95] }
+      },
+      {
+        step: 9,
+        title: {
+          id: 'Langkah 9 — Prosesi Penyembelihan & Pelepasan Alat',
+          en: 'Step 9 — Halal Slaughtering Access & Disassembly'
+        },
+        desc: {
+          id: 'Posisi leher dan kepala sapi tertumpu ergonomis pada ekstensi 500×200 mm dengan akses kerja 360° tanpa halangan untuk prosesi penyembelihan halal, dilanjutkan pelepasan strap & pembongkaran modular.',
+          en: 'The head and neck rest ergonomically on the 500×200 mm extension with unobstructed 360° access for humane halal slaughtering, followed by strap release and easy modular clean-down.'
+        },
+        safety: {
+          id: 'K3 & Higienis: Gunakan APD lengkap, pastikan Roda Rem terkunci penuh, dan bilas pelat bordes galvanis setelah strap dilepas.',
+          en: 'Safety & Hygiene: Wear full PPE, keep wheel brakes engaged, and wash down the galvanized chequered plates after releasing straps.'
+        },
+        state: {
+          gateRear: 1, gateFront: 1, gateDetach: 0.35,
+          cattleX: 0.0, cattleVisible: true,
+          strap: 0.2, pulleyMounted: 0, pulleyHooked: 0,
+          tiltDeg: 90, pinsOut: 1, bedRoll: 0.65, slaughterZone: 1
+        },
+        cam: { pos: [-3.4, 2.55, 4.35], target: [-0.25, 0.32, 1.3] }
+      }
+    ];
+
+    /* =========================================================================
+       2. THREE.JS SCENE, LIGHTING, STUDIO ENVIRONMENT & PROCEDURAL TEXTURES
+       ========================================================================= */
+    const canvas = document.getElementById('cad-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 50);
+    camera.position.set(4.1, 2.95, 4.45);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0.72, 0.08);
+    controls.minDistance = 1.2;
+    controls.maxDistance = 11.5;
+    controls.maxPolarAngle = Math.PI * 0.495; // keep above floor
+
+    // Cancel camera auto-transition when user interacts
+    let camLerpActive = false;
+    const camGoalPos = new THREE.Vector3();
+    const camGoalTarget = new THREE.Vector3();
+    controls.addEventListener('start', () => {
+      camLerpActive = false;
+      hideTapHint();
+    });
+
+    // Procedural Studio PMREM Environment (Crisp Metallic Reflections, Zero External Files)
+    function createStudioEnvMap() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x0f172a);
+
+      const stripMat1 = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const stripMat2 = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const stripMat3 = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+      const topLight = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), stripMat1);
+      topLight.position.set(0, 8, 0);
+      topLight.rotation.x = Math.PI / 2;
+      envScene.add(topLight);
+
+      const leftStrip = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), stripMat2);
+      leftStrip.position.set(-8, 3, 2);
+      leftStrip.lookAt(0, 1, 0);
+      envScene.add(leftStrip);
+
+      const rightStrip = new THREE.Mesh(new THREE.PlaneGeometry(8, 3), stripMat3);
+      rightStrip.position.set(8, 2.5, -2);
+      rightStrip.lookAt(0, 1, 0);
+      envScene.add(rightStrip);
+
+      const frontFill = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }));
+      frontFill.position.set(0, 3, 9);
+      frontFill.lookAt(0, 1, 0);
+      envScene.add(frontFill);
+
+      const envRT = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      return envRT.texture;
+    }
+    scene.environment = createStudioEnvMap();
+
+    // Three-Point Industrial CAD Lighting
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    keyLight.position.set(4.5, 6.8, 4.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 16;
+    const d = 3.2;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rimLight.position.set(-4.5, 3.8, -3.5);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xf59e0b, 0.35);
+    fillLight.position.set(3.0, 1.5, -4.0);
+    scene.add(fillLight);
+
+    // Ground Floor Plane + CAD Technical Grid
+    const floorGeo = new THREE.CircleGeometry(9, 64);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x0b1220,
+      roughness: 0.86,
+      metalness: 0.15
+    });
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    const gridHelper = new THREE.GridHelper(10, 40, 0x334155, 0x1e293b);
+    gridHelper.position.y = 0.001;
+    scene.add(gridHelper);
+
+    // Subtle Footprint Datum Outline (1700 x 900 mm reference)
+    function createDimensionRing() {
+      const g = new THREE.Group();
+      const ringGeo = new THREE.RingGeometry(1.55, 1.57, 72);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8, transparent: true, opacity: 0.12, side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.002;
+      g.add(ring);
+      return g;
+    }
+    scene.add(createDimensionRing());
+
+    // Procedural Galvanized Chequered Bordes Plate Texture (Color + Bump)
+    function createBordesTextures() {
+      const size = 512;
+      const cColor = document.createElement('canvas');
+      cColor.width = cColor.height = size;
+      const ctxC = cColor.getContext('2d');
+
+      const cBump = document.createElement('canvas');
+      cBump.width = cBump.height = size;
+      const ctxB = cBump.getContext('2d');
+
+      // Base galvanized spangle sheen
+      ctxC.fillStyle = '#9aa6b5';
+      ctxC.fillRect(0, 0, size, size);
+      for (let i = 0; i < 420; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const r = 6 + Math.random() * 18;
+        const v = 140 + Math.floor(Math.random() * 48);
+        ctxC.fillStyle = `rgba(${v},${v + 5},${v + 12},0.16)`;
+        ctxC.fillRect(x, y, r, r);
+      }
+
+      ctxB.fillStyle = '#505050';
+      ctxB.fillRect(0, 0, size, size);
+
+      // Alternating orthogonal diamond-lentil lugs (matching Tampak Atas.JPG)
+      const step = 64;
+      for (let row = 0; row < size / step; row++) {
+        for (let col = 0; col < size / step; col++) {
+          const cx = (col + 0.5) * step;
+          const cy = (row + 0.5) * step;
+          const horiz = (row + col) % 2 === 0;
+
+          const drawLug = (ctx, fill, w, h) => {
+            ctx.save();
+            ctx.translate(cx, cy);
+            if (!horiz) ctx.rotate(Math.PI / 2);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, w, h, 0, 0, Math.PI * 2);
+            ctx.fillStyle = fill;
+            ctx.fill();
+            ctx.restore();
+          };
+
+          drawLug(ctxC, '#64748b', 18, 5.5);
+          drawLug(ctxC, '#e2e8f0', 15, 3.6);
+          drawLug(ctxB, '#ffffff', 16, 4.5);
+        }
+      }
+
+      const map = new THREE.CanvasTexture(cColor);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(3.2, 1.6);
+      map.colorSpace = THREE.SRGBColorSpace;
+
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(3.2, 1.6);
+
+      return { map, bumpMap };
+    }
+    const bordesTex = createBordesTextures();
+
+    // Shared Industrial CAD PBR Materials
+    const MATERIALS = {
+      blackSteel: new THREE.MeshStandardMaterial({
+        color: 0x6b6764, // Authentic raw black steel pipe hue from renders
+        metalness: 0.72,
+        roughness: 0.34
+      }),
+      darkSteel: new THREE.MeshStandardMaterial({
+        color: 0x262b33,
+        metalness: 0.65,
+        roughness: 0.42
+      }),
+      plateSteel: new THREE.MeshStandardMaterial({
+        color: 0x3a414c,
+        metalness: 0.78,
+        roughness: 0.36
+      }),
+      bordes: new THREE.MeshStandardMaterial({
+        color: 0xd8e0e8,
+        map: bordesTex.map,
+        bumpMap: bordesTex.bumpMap,
+        bumpScale: 0.008,
+        metalness: 0.82,
+        roughness: 0.28
+      }),
+      rebarHook: new THREE.MeshStandardMaterial({
+        color: 0x1e242c,
+        metalness: 0.75,
+        roughness: 0.4
+      }),
+      pulleyBody: new THREE.MeshStandardMaterial({
+        color: 0xd97706, // Safety amber/orange alloy hoist housing
+        metalness: 0.48,
+        roughness: 0.34
+      }),
+      chainChrome: new THREE.MeshStandardMaterial({
+        color: 0xcbd5e1,
+        metalness: 0.9,
+        roughness: 0.22
+      }),
+      wheelRubber: new THREE.MeshStandardMaterial({
+        color: 0x1e2329,
+        metalness: 0.08,
+        roughness: 0.86
+      }),
+      wheelHubRed: new THREE.MeshStandardMaterial({
+        color: 0xdc2626,
+        metalness: 0.35,
+        roughness: 0.38
+      }),
+      casterFork: new THREE.MeshStandardMaterial({
+        color: 0xd1d5db,
+        metalness: 0.85,
+        roughness: 0.26
+      }),
+      strapBlue: new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        metalness: 0.08,
+        roughness: 0.72
+      }),
+      buckleGold: new THREE.MeshStandardMaterial({
+        color: 0xeab308,
+        metalness: 0.82,
+        roughness: 0.26
+      }),
+      cattleShell: new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8,
+        emissive: 0x075985,
+        emissiveIntensity: 0.28,
+        metalness: 0.1,
+        roughness: 0.35,
+        transparent: true,
+        opacity: 0.56,
+        depthWrite: false
+      }),
+      cattleWire: new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.26
+      })
+    };
+
+    // Helper: Create Pipe Cylinder between two 3D points
+    function createPipe(p1, p2, outerDia, material, radialSegs = 16) {
+      const v1 = new THREE.Vector3(...p1);
+      const v2 = new THREE.Vector3(...p2);
+      const dir = new THREE.Vector3().subVectors(v2, v1);
+      const len = dir.length();
+      const geo = new THREE.CylinderGeometry(outerDia / 2, outerDia / 2, len, radialSegs);
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.position.copy(v1).add(v2).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    // Helper: Create Miter Corner Cap Sphere so welded pipe joints look crisp and solid
+    function createJointCap(p, outerDia, material) {
+      const geo = new THREE.SphereGeometry(outerDia * 0.505, 12, 10);
+      const m = new THREE.Mesh(geo, material);
+      m.position.set(...p);
+      m.castShadow = true;
+      return m;
+    }
+
+    // Helper: Tag every mesh inside a group with its BoM Item ID & groupKey for raycasting
+    const selectableMeshes = [];
+    const bomGroupRegistry = {}; // itemId -> THREE.Group[]
+
+    function registerPartGroup(group, itemId, groupKey) {
+      group.name = groupKey;
+      group.userData.itemId = itemId;
+      group.userData.groupKey = groupKey;
+      if (!bomGroupRegistry[itemId]) bomGroupRegistry[itemId] = [];
+      bomGroupRegistry[itemId].push(group);
+
+      group.traverse((obj) => {
+        if (obj.isMesh && !obj.userData.ignoreRaycast) {
+          obj.userData.itemId = itemId;
+          obj.userData.groupKey = groupKey;
+          // Clone material instance per item group so highlighting doesn't bleed across unrelated parts
+          selectableMeshes.push(obj);
+        }
+      });
+    }
+
+    /* =========================================================================
+       3. PROCEDURAL 3D CAD ASSEMBLY (EXACT UNS DRAWING GEOMETRY)
+       ========================================================================= */
+    const assemblyRoot = new THREE.Group();
+    assemblyRoot.name = 'AlatPerebahSapi_Assembly';
+    scene.add(assemblyRoot);
+
+    // Key dimensional constants (meters)
+    const L = 1.70;          // 1700 mm total frame length (-0.85 to +0.85)
+    const halfL = L / 2;     // 0.85 m
+    const W = 0.80;          // 800 mm main deck width (-0.40 to +0.40)
+    const halfW = W / 2;     // 0.40 m
+    const DECK_Y = 0.20;     // 200 mm base deck pipe centerline elevation
+    const PIPE_25 = 0.07315; // 2.5" black steel pipe OD
+    const PIPE_30 = 0.0889;  // 3.0" black steel pipe socket OD
+    const PIPE_GATE = 0.038; // Rangka D gate pipe OD
+    const PIVOT_Y = 0.238;   // Exact tipping hinge centerline Y
+    const PIVOT_Z = 0.438;   // Exact tipping hinge centerline Z
+
+    // --- ITEM 1: RANGKA A (Main Base Frame) ---
+    const grpRangkaA = new THREE.Group();
+    {
+      const m = MATERIALS.blackSteel.clone();
+      // Longitudinal main pipes (front, center, rear)
+      grpRangkaA.add(createPipe([-halfL, DECK_Y, halfW], [halfL, DECK_Y, halfW], PIPE_25, m));
+      grpRangkaA.add(createPipe([-halfL, DECK_Y, 0], [halfL, DECK_Y, 0], PIPE_25, m));
+      grpRangkaA.add(createPipe([-halfL, DECK_Y, -halfW], [halfL, DECK_Y, -halfW], PIPE_25, m));
+
+      // 5 Cross pipes (4 bays of 425 mm)
+      [-0.85, -0.425, 0, 0.425, 0.85].forEach((x) => {
+        grpRangkaA.add(createPipe([x, DECK_Y, -halfW], [x, DECK_Y, halfW], PIPE_25, m));
+      });
+
+      // 2 Rear 200 mm outrigger extensions (Z = -0.40 to -0.60 at X = ±0.85)
+      [-halfL, halfL].forEach((x) => {
+        grpRangkaA.add(createPipe([x, DECK_Y, -halfW], [x, DECK_Y, -0.60], PIPE_25, m));
+      });
+
+      // 3 Front 2.5" vertical legs (Z = +0.40, X = -0.85, 0, +0.85)
+      [-halfL, 0, halfL].forEach((x) => {
+        grpRangkaA.add(createPipe([x, 0.003, halfW], [x, DECK_Y, halfW], PIPE_25, m));
+        grpRangkaA.add(createJointCap([x, DECK_Y, halfW], PIPE_25, m));
+      });
+
+      // 5 Rear 3" vertical receiver sockets (Ø88.90 mm OD, 200 mm tall)
+      const rearSockets = [
+        [-halfL, -halfW], [0, -halfW], [halfL, -halfW],
+        [-halfL, -0.60], [halfL, -0.60]
+      ];
+      rearSockets.forEach(([x, z]) => {
+        grpRangkaA.add(createPipe([x, 0.003, z], [x, 0.245, z], PIPE_30, m, 20));
+      });
+    }
+    registerPartGroup(grpRangkaA, 1, 'rangkaA');
+    assemblyRoot.add(grpRangkaA);
+
+    // --- ITEM 7: PLAT PIPA 3 INCHI (Qty 5) ---
+    const grpPlatPipa3 = new THREE.Group();
+    {
+      const m = MATERIALS.darkSteel.clone();
+      const geo = new THREE.BoxGeometry(0.15, 0.006, 0.15);
+      const pts = [
+        [-halfL, -halfW], [0, -halfW], [halfL, -halfW],
+        [-halfL, -0.60], [halfL, -0.60]
+      ];
+      pts.forEach(([x, z]) => {
+        const plate = new THREE.Mesh(geo, m);
+        plate.position.set(x, 0.003, z);
+        plate.castShadow = true;
+        plate.receiveShadow = true;
+        grpPlatPipa3.add(plate);
+      });
+    }
+    registerPartGroup(grpPlatPipa3, 7, 'platPipa3');
+    assemblyRoot.add(grpPlatPipa3);
+
+    // --- ITEM 8: PLAT PIPA 2.5 INCHI (Qty 3) ---
+    const grpPlatPipa25 = new THREE.Group();
+    {
+      const m = MATERIALS.darkSteel.clone();
+      const geo = new THREE.BoxGeometry(0.15, 0.006, 0.15);
+      [-halfL, 0, halfL].forEach((x) => {
+        const plate = new THREE.Mesh(geo, m);
+        plate.position.set(x, 0.003, halfW);
+        plate.castShadow = true;
+        plate.receiveShadow = true;
+        grpPlatPipa25.add(plate);
+      });
+    }
+    registerPartGroup(grpPlatPipa25, 8, 'platPipa25');
+    assemblyRoot.add(grpPlatPipa25);
+
+    // --- ITEM 5: ALAS RANGKA A (1700 x 800 mm Galvanized Bordes Plate with Notches) ---
+    const grpAlasA = new THREE.Group();
+    {
+      const m = MATERIALS.bordes.clone();
+      const shape = new THREE.Shape();
+      // X: -0.85 to +0.85, Y(->Z): -0.40 to +0.40 with front corner notches (210x30 mm)
+      shape.moveTo(-0.85, -0.37);
+      shape.lineTo(-0.64, -0.37);
+      shape.lineTo(-0.64, -0.40);
+      shape.lineTo(0.64, -0.40);
+      shape.lineTo(0.64, -0.37);
+      shape.lineTo(0.85, -0.37);
+      shape.lineTo(0.85, 0.35);
+      shape.lineTo(0.05, 0.35);
+      shape.absarc(0, 0.35, 0.045, 0, Math.PI, true);
+      shape.lineTo(-0.85, 0.35);
+      shape.closePath();
+
+      const extrude = new THREE.ExtrudeGeometry(shape, { depth: 0.005, bevelEnabled: false });
+      extrude.rotateX(Math.PI / 2);
+      const plate = new THREE.Mesh(extrude, m);
+      plate.position.set(0, DECK_Y + PIPE_25 / 2 + 0.005, 0);
+      plate.castShadow = true;
+      plate.receiveShadow = true;
+      grpAlasA.add(plate);
+    }
+    registerPartGroup(grpAlasA, 5, 'alasA');
+    assemblyRoot.add(grpAlasA);
+
+    // --- ITEM 3: RANGKA C (Tall Rear Stationary Hoist Gantry 1700 x 2400 mm) ---
+    const grpRangkaC = new THREE.Group();
+    {
+      const m = MATERIALS.blackSteel.clone();
+      const zFront = -halfW; // -0.40
+      const zRear = -0.60;
+
+      // 4 Vertical pipes on main wall (Y = 0.40 to 2.40; outer 2 & center extend down to sockets)
+      const xCols = [-0.85, -0.283, 0.283, 0.85];
+      grpRangkaC.add(createPipe([-0.85, 0.05, zFront], [-0.85, 2.40, zFront], PIPE_25, m));
+      grpRangkaC.add(createPipe([0.85, 0.05, zFront], [0.85, 2.40, zFront], PIPE_25, m));
+      grpRangkaC.add(createPipe([-0.283, 0.40, zFront], [-0.283, 2.40, zFront], PIPE_25, m));
+      grpRangkaC.add(createPipe([0.283, 0.40, zFront], [0.283, 2.40, zFront], PIPE_25, m));
+      // Center leg stub down into Rangka A middle rear socket
+      grpRangkaC.add(createPipe([0, 0.05, zFront], [0, 0.40, zFront], PIPE_25, m));
+
+      // 4 Horizontal rails on main wall (Y = 0.40, 1.067, 1.733, 2.40)
+      [0.40, 1.067, 1.733, 2.40].forEach((y) => {
+        grpRangkaC.add(createPipe([-0.85, y, zFront], [0.85, y, zFront], PIPE_25, m));
+      });
+      grpRangkaC.add(createJointCap([-0.85, 2.40, zFront], PIPE_25, m));
+      grpRangkaC.add(createJointCap([0.85, 2.40, zFront], PIPE_25, m));
+
+      // 2 Rear stabilizer buttress columns (Z = -0.60, Y = 0.05 to 2.10) + horizontal tie bars
+      [-0.85, 0.85].forEach((x) => {
+        grpRangkaC.add(createPipe([x, 0.05, zRear], [x, 2.10, zRear], PIPE_25, m));
+        grpRangkaC.add(createPipe([x, 2.10, zRear], [x, 2.10, zFront], PIPE_25, m));
+        grpRangkaC.add(createPipe([x, 0.40, zRear], [x, 0.40, zFront], PIPE_25, m));
+        grpRangkaC.add(createJointCap([x, 2.10, zRear], PIPE_25, m));
+      });
+    }
+    registerPartGroup(grpRangkaC, 3, 'rangkaC');
+    assemblyRoot.add(grpRangkaC);
+
+    // --- ITEM 16: PENGAIT RANGKA C (Cantilever Rebar Hook L=235 mm on Top of Rangka C) ---
+    const grpPengaitC = new THREE.Group();
+    {
+      const m = MATERIALS.rebarHook.clone();
+      // U-shaped cantilevered rebar clasping top bar of Rangka C (Y=2.40, Z=-0.40) and reaching forward to Z=-0.165
+      const rPipe = 0.044;
+      const hookPtsL = [
+        new THREE.Vector3(-0.045, 2.34, -0.44),
+        new THREE.Vector3(-0.045, 2.445, -0.44),
+        new THREE.Vector3(-0.045, 2.445, -0.175),
+        new THREE.Vector3(0, 2.445, -0.155),
+        new THREE.Vector3(0.045, 2.445, -0.175),
+        new THREE.Vector3(0.045, 2.445, -0.44),
+        new THREE.Vector3(0.045, 2.34, -0.44)
+      ];
+      const curve = new THREE.CatmullRomCurve3(hookPtsL, false, 'catmullrom', 0.15);
+      const tubeGeo = new THREE.TubeGeometry(curve, 40, 0.008, 10, false);
+      const mesh = new THREE.Mesh(tubeGeo, m);
+      mesh.castShadow = true;
+      grpPengaitC.add(mesh);
+
+      // Lower curved clasp loops around the 73.15mm pipe
+      [-0.045, 0.045].forEach((x) => {
+        const arc = new THREE.Mesh(
+          new THREE.TorusGeometry(rPipe, 0.008, 8, 20, Math.PI * 1.15),
+          m
+        );
+        arc.rotation.y = Math.PI / 2;
+        arc.rotation.z = -Math.PI * 0.1;
+        arc.position.set(x, 2.40, -0.40);
+        grpPengaitC.add(arc);
+      });
+    }
+    registerPartGroup(grpPengaitC, 16, 'pengaitC');
+    assemblyRoot.add(grpPengaitC);
+
+    /* =========================================================================
+       SWINGING CRADLE PIVOT SYSTEM (RANGKA B + ALAS B + WHEELS + STRAPS + PENGAIT B)
+       ========================================================================= */
+    // Outer roll-out group (translates +Z in Steps 8-9 when detached from Rangka A)
+    const swingRollGroup = new THREE.Group();
+    swingRollGroup.name = 'SwingRollGroup';
+    assemblyRoot.add(swingRollGroup);
+
+    // Pivot placed at exact hinge axis (Y = 0.238, Z = 0.438)
+    const swingPivot = new THREE.Group();
+    swingPivot.position.set(0, PIVOT_Y, PIVOT_Z);
+    swingRollGroup.add(swingPivot);
+
+    // Local coordinates inside swingPivot (when tilt = 0°):
+    // Rangka B pipe plane: local z = +0.038 (world Z = 0.476)
+    // Bottom pipe centerline: local y = +0.038 (world Y = 0.276)
+    // When swingPivot.rotation.x = +Math.PI/2:
+    //   local (x, y, +0.038) -> world (x, 0.238 - 0.038 = 0.200, 0.438 + y)
+    //   Wheel tread at local z = +0.2376 -> world Y = 0.238 - 0.2376 = 0.0004 (flush with floor!)
+    const B_Z = 0.038;
+    const B_Y0 = 0.038;
+
+    // --- ITEM 2: RANGKA B (1700 x 1700 Grid + 500 x 200 Head Extension) ---
+    const grpRangkaB = new THREE.Group();
+    {
+      const m = MATERIALS.blackSteel.clone();
+      // 5 Vertical bars (4 bays of 425 mm)
+      [-0.85, -0.425, 0, 0.425, 0.85].forEach((x) => {
+        grpRangkaB.add(createPipe([x, B_Y0, B_Z], [x, B_Y0 + 1.70, B_Z], PIPE_25, m));
+      });
+      // 5 Horizontal bars (4 rows of 425 mm)
+      [0, 0.425, 0.85, 1.275, 1.70].forEach((dy) => {
+        grpRangkaB.add(createPipe([-0.85, B_Y0 + dy, B_Z], [0.85, B_Y0 + dy, B_Z], PIPE_25, m));
+      });
+      // Corner caps
+      [[-0.85, 0], [0.85, 0], [-0.85, 1.70], [0.85, 1.70]].forEach(([x, dy]) => {
+        grpRangkaB.add(createJointCap([x, B_Y0 + dy, B_Z], PIPE_25, m));
+      });
+
+      // Signature 500 x 200 mm cantilever head-support frame on upper-left (-X)
+      const yTop = B_Y0 + 1.70;
+      const yLow = yTop - 0.20;
+      grpRangkaB.add(createPipe([-0.85, yTop, B_Z], [-1.35, yTop, B_Z], PIPE_25, m));
+      grpRangkaB.add(createPipe([-0.85, yLow, B_Z], [-1.35, yLow, B_Z], PIPE_25, m));
+      grpRangkaB.add(createPipe([-1.35, yLow, B_Z], [-1.35, yTop, B_Z], PIPE_25, m));
+      grpRangkaB.add(createJointCap([-1.35, yTop, B_Z], PIPE_25, m));
+      grpRangkaB.add(createJointCap([-1.35, yLow, B_Z], PIPE_25, m));
+    }
+    registerPartGroup(grpRangkaB, 2, 'rangkaB');
+    swingPivot.add(grpRangkaB);
+
+    // --- ITEM 6: ALAS RANGKA B (1700 x 900 mm Chequered Bed Plate on Inner Face of Rangka B) ---
+    const grpAlasB = new THREE.Group();
+    {
+      const m = MATERIALS.bordes.clone();
+      const plateGeo = new THREE.BoxGeometry(1.66, 0.90, 0.006);
+      const plate = new THREE.Mesh(plateGeo, m);
+      // Positioned across the middle 2 rows (B_Y0 + 0.425 to B_Y0 + 1.325) on inner (-Z) face
+      plate.position.set(0, B_Y0 + 0.875, B_Z - PIPE_25 / 2 - 0.003);
+      plate.castShadow = true;
+      plate.receiveShadow = true;
+      grpAlasB.add(plate);
+    }
+    registerPartGroup(grpAlasB, 6, 'alasB');
+    swingPivot.add(grpAlasB);
+
+    // --- ITEM 15: PENGAIT RANGKA B (U-Hook L=115 mm at Top Center of Rangka B) ---
+    const grpPengaitB = new THREE.Group();
+    {
+      const m = MATERIALS.rebarHook.clone();
+      const yTop = B_Y0 + 1.70;
+      const hookPts = [
+        new THREE.Vector3(-0.045, yTop - 0.045, B_Z + 0.042),
+        new THREE.Vector3(-0.045, yTop + 0.048, B_Z + 0.042),
+        new THREE.Vector3(-0.045, yTop + 0.048, B_Z - 0.068),
+        new THREE.Vector3(0, yTop + 0.048, B_Z - 0.088),
+        new THREE.Vector3(0.045, yTop + 0.048, B_Z - 0.068),
+        new THREE.Vector3(0.045, yTop + 0.048, B_Z + 0.042),
+        new THREE.Vector3(0.045, yTop - 0.045, B_Z + 0.042)
+      ];
+      const curve = new THREE.CatmullRomCurve3(hookPts, false, 'catmullrom', 0.15);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.008, 10, false), m);
+      mesh.castShadow = true;
+      grpPengaitB.add(mesh);
+    }
+    registerPartGroup(grpPengaitB, 15, 'pengaitB');
+    swingPivot.add(grpPengaitB);
+
+    // Helper: Build Realistic Swivel Rubber Caster Assembly (with optional brake pedal)
+    function buildCasterUnit(hasBrake, forkMat, hubMat, rubberMat) {
+      const unit = new THREE.Group();
+      // Mounting flange plate (facing +Z outward from Rangka B)
+      const flange = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.135, 0.008), forkMat);
+      flange.position.z = 0.004;
+      unit.add(flange);
+
+      // 4 mounting bolt heads
+      const boltGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.012, 8);
+      boltGeo.rotateX(Math.PI / 2);
+      [[-0.042, -0.055], [0.042, -0.055], [-0.042, 0.055], [0.042, 0.055]].forEach(([bx, by]) => {
+        const b = new THREE.Mesh(boltGeo, MATERIALS.darkSteel);
+        b.position.set(bx, by, 0.008);
+        unit.add(b);
+      });
+
+      // Swivel raceway collar
+      const race = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.02, 16), forkMat);
+      race.rotation.x = Math.PI / 2;
+      race.position.z = 0.018;
+      unit.add(race);
+
+      // Fork arms (extending to axle at z = 0.098)
+      [-0.028, 0.028].forEach((fx) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.042, 0.088), forkMat);
+        arm.position.set(fx, -0.012, 0.064);
+        arm.castShadow = true;
+        unit.add(arm);
+      });
+
+      // Axle bolt
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.068, 12), MATERIALS.darkSteel);
+      axle.rotation.z = Math.PI / 2;
+      axle.position.set(0, -0.018, 0.098);
+      unit.add(axle);
+
+      // Rubber tire (Ø125 mm -> radius 0.0625, so outer tread sits at z = 0.098 + 0.0625 = 0.1605!)
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.0625, 0.0625, 0.042, 24), rubberMat);
+      tire.rotation.z = Math.PI / 2;
+      tire.position.set(0, -0.018, 0.098);
+      tire.castShadow = true;
+      unit.add(tire);
+
+      // Red inner rim hub (matching renders)
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.044, 18), hubMat);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.set(0, -0.018, 0.098);
+      unit.add(hub);
+
+      // Foot brake lever on Roda Rem
+      if (hasBrake) {
+        const lever = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.052, 0.012), forkMat);
+        lever.position.set(0, -0.072, 0.052);
+        lever.rotation.x = 0.42;
+        unit.add(lever);
+
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.022, 0.014), hubMat);
+        pad.position.set(0, -0.096, 0.066);
+        pad.rotation.x = 0.25;
+        unit.add(pad);
+      }
+      return unit;
+    }
+
+    const WHEEL_BASE_Z = B_Z + PIPE_25 / 2; // +0.0746
+    const WHEEL_POSITIONS = [
+      { x: -0.76, y: B_Y0 + 1.275, brake: true },
+      { x: -0.76, y: B_Y0 + 0.425, brake: true },
+      { x:  0.76, y: B_Y0 + 1.275, brake: false },
+      { x:  0.76, y: B_Y0 + 0.425, brake: false }
+    ];
+
+    // --- ITEM 9: PLAT RODA (Qty 4, 200 x 200 x 2 mm) ---
+    const grpPlatRoda = new THREE.Group();
+    {
+      const m = MATERIALS.plateSteel.clone();
+      const geo = new THREE.BoxGeometry(0.20, 0.20, 0.004);
+      WHEEL_POSITIONS.forEach(({ x, y }) => {
+        const p = new THREE.Mesh(geo, m);
+        p.position.set(x, y, WHEEL_BASE_Z + 0.002);
+        p.castShadow = true;
+        grpPlatRoda.add(p);
+      });
+    }
+    registerPartGroup(grpPlatRoda, 9, 'platRoda');
+    swingPivot.add(grpPlatRoda);
+
+    // --- ITEM 10: RODA REM (Qty 2, Left / Head Side) ---
+    const grpRodaRem = new THREE.Group();
+    {
+      const forkM = MATERIALS.casterFork.clone();
+      const hubM = MATERIALS.wheelHubRed.clone();
+      const rubM = MATERIALS.wheelRubber.clone();
+      WHEEL_POSITIONS.filter((w) => w.brake).forEach(({ x, y }) => {
+        const c = buildCasterUnit(true, forkM, hubM, rubM);
+        c.position.set(x, y, WHEEL_BASE_Z + 0.004);
+        grpRodaRem.add(c);
+      });
+    }
+    registerPartGroup(grpRodaRem, 10, 'rodaRem');
+    swingPivot.add(grpRodaRem);
+
+    // --- ITEM 11: RODA TANPA REM (Qty 2, Right / Rear Side) ---
+    const grpRodaTanpaRem = new THREE.Group();
+    {
+      const forkM = MATERIALS.casterFork.clone();
+      const hubM = MATERIALS.wheelHubRed.clone();
+      const rubM = MATERIALS.wheelRubber.clone();
+      WHEEL_POSITIONS.filter((w) => !w.brake).forEach(({ x, y }) => {
+        const c = buildCasterUnit(false, forkM, hubM, rubM);
+        c.position.set(x, y, WHEEL_BASE_Z + 0.004);
+        grpRodaTanpaRem.add(c);
+      });
+    }
+    registerPartGroup(grpRodaTanpaRem, 11, 'rodaTanpaRem');
+    swingPivot.add(grpRodaTanpaRem);
+
+    // --- ITEM 12: ENGSEL PEREBAH (4 Coaxial Sleeves along Pivot Axis) ---
+    const grpEngselPerebah = new THREE.Group();
+    {
+      const m = MATERIALS.darkSteel.clone();
+      const sleeveGeo = new THREE.CylinderGeometry(0.0211, 0.0211, 0.10, 16);
+      sleeveGeo.rotateZ(Math.PI / 2);
+      // 2 pairs (left & right): outer on Rangka A, inner on Rangka B
+      [-0.76, -0.64, 0.64, 0.76].forEach((x) => {
+        const s = new THREE.Mesh(sleeveGeo, m);
+        s.position.set(x, PIVOT_Y, PIVOT_Z);
+        s.castShadow = true;
+        grpEngselPerebah.add(s);
+      });
+    }
+    registerPartGroup(grpEngselPerebah, 12, 'engselPerebah');
+    assemblyRoot.add(grpEngselPerebah);
+
+    // --- ITEM 13: BATANG ENGSEL REBAH (2 T-Handle Locking Pins, Ø33.53 mm × 300 mm) ---
+    const grpBatangEngsel = new THREE.Group();
+    const pinLeft = new THREE.Group();
+    const pinRight = new THREE.Group();
+    {
+      const m = MATERIALS.rebarHook.clone();
+      function makeTPin(sign) {
+        const g = new THREE.Group();
+        // 300 mm shaft along X
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0165, 0.32, 14), m);
+        shaft.rotation.z = Math.PI / 2;
+        shaft.position.x = sign * 0.72;
+        shaft.castShadow = true;
+        g.add(shaft);
+        // 200 mm T-handle crossbar along Z
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0165, 0.20, 14), m);
+        handle.rotation.x = Math.PI / 2;
+        handle.position.x = sign * 0.89;
+        handle.castShadow = true;
+        g.add(handle);
+        g.position.set(0, PIVOT_Y, PIVOT_Z);
+        return g;
+      }
+      pinLeft.add(makeTPin(-1));
+      pinRight.add(makeTPin(1));
+      grpBatangEngsel.add(pinLeft, pinRight);
+    }
+    registerPartGroup(grpBatangEngsel, 13, 'batangEngsel');
+    assemblyRoot.add(grpBatangEngsel);
+
+    // --- ITEM 14: ENGSEL PINTU (8 Vertical Gate Hinge Sleeves: 4 on Rangka C + 4 on Rangka B) ---
+    const grpEngselPintuC = new THREE.Group();
+    const grpEngselPintuB = new THREE.Group();
+    {
+      const m = MATERIALS.darkSteel.clone();
+      const sleeveGeo = new THREE.CylinderGeometry(0.0211, 0.0211, 0.10, 14);
+      const yLevels = [0.56, 1.24];
+      const xSides = [-0.895, 0.895];
+      // 4 sleeves mounted to Rangka C (stationary rear gantry)
+      xSides.forEach((x) => {
+        yLevels.forEach((y) => {
+          const s = new THREE.Mesh(sleeveGeo, m);
+          s.position.set(x, y, -halfW);
+          s.castShadow = true;
+          grpEngselPintuC.add(s);
+        });
+      });
+      // 4 sleeves mounted to Rangka B (rotate cleanly with swingPivot!)
+      xSides.forEach((x) => {
+        yLevels.forEach((y) => {
+          const s = new THREE.Mesh(sleeveGeo, m);
+          s.position.set(x, y - PIVOT_Y, B_Z);
+          s.castShadow = true;
+          grpEngselPintuB.add(s);
+        });
+      });
+    }
+    registerPartGroup(grpEngselPintuC, 14, 'engselPintu');
+    registerPartGroup(grpEngselPintuB, 14, 'engselPintu');
+    assemblyRoot.add(grpEngselPintuC);
+    swingPivot.add(grpEngselPintuB);
+
+    // --- ITEM 4: RANGKA D (2 Removable Front & Rear Gates, 800 x 700 mm) ---
+    const grpRangkaD = new THREE.Group();
+    const gateFrontPivot = new THREE.Group();
+    const gateRearPivot = new THREE.Group();
+    {
+      const m = MATERIALS.blackSteel.clone();
+      function buildGateMesh() {
+        const g = new THREE.Group();
+        // Hinge axis is at local (0, 0, 0) corresponding to Rangka C side (Z = -0.40)
+        // Gate spans local z = 0 to z = +0.876 (connecting Z=-0.40 to Rangka B at Z=+0.476)
+        const yBot = 0.62;
+        const yMid = 0.97;
+        const yTop = 1.32;
+        const zSpan = 0.876;
+        const zIn1 = 0.11;
+        const zInMid = zSpan / 2;
+        const zIn2 = zSpan - 0.11;
+
+        // Top, middle, bottom horizontal rails
+        g.add(createPipe([0, yTop, 0], [0, yTop, zSpan], PIPE_GATE, m));
+        g.add(createPipe([0, yMid, zIn1], [0, yMid, zIn2], PIPE_GATE, m));
+        g.add(createPipe([0, yBot, 0], [0, yBot, zSpan], PIPE_GATE, m));
+
+        // 3 Vertical grid bars (2x2 grid = 600 x 700 mm)
+        [zIn1, zInMid, zIn2].forEach((z) => {
+          g.add(createPipe([0, yBot, z], [0, yTop, z], PIPE_GATE, m));
+        });
+
+        // 4 Downward drop-in hinge pins (200 mm drop) on both Z=0 and Z=zSpan edges
+        [0, zSpan].forEach((z) => {
+          g.add(createPipe([0, yTop, z], [0, yTop - 0.18, z], PIPE_GATE * 0.78, m));
+          g.add(createPipe([0, yBot, z], [0, yBot - 0.18, z], PIPE_GATE * 0.78, m));
+        });
+        return g;
+      }
+
+      gateFrontPivot.position.set(-0.895, 0, -halfW);
+      gateFrontPivot.add(buildGateMesh());
+
+      gateRearPivot.position.set(0.895, 0, -halfW);
+      gateRearPivot.add(buildGateMesh());
+
+      grpRangkaD.add(gateFrontPivot, gateRearPivot);
+    }
+    registerPartGroup(grpRangkaD, 4, 'rangkaD');
+    assemblyRoot.add(grpRangkaD);
+
+    // --- ITEM 17: KATROL 1 TON (Alloy Steel Chain Hoist + Dynamic Load Chain) ---
+    const grpKatrol = new THREE.Group();
+    const hoistAnchorPos = new THREE.Vector3(0, 2.435, -0.165);
+    grpKatrol.position.copy(hoistAnchorPos);
+
+    let dynamicChainMesh, dynamicHookGroup, handChainLoop;
+    {
+      const bodyMat = MATERIALS.pulleyBody.clone();
+      const chainMat = MATERIALS.chainChrome.clone();
+
+      // Top forged swivel hook
+      const topHook = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 10, 20, Math.PI * 1.55), chainMat);
+      topHook.position.set(0, -0.022, 0);
+      topHook.rotation.z = -Math.PI * 0.25;
+      grpKatrol.add(topHook);
+
+      // Hoist drum casing (ribbed industrial amber block)
+      const casing = new THREE.Group();
+      casing.position.set(0, -0.135, 0);
+      const mainDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.11, 20), bodyMat);
+      mainDrum.rotation.z = Math.PI / 2;
+      mainDrum.castShadow = true;
+      casing.add(mainDrum);
+
+      const frontCap = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.13, 16), bodyMat);
+      frontCap.rotation.z = Math.PI / 2;
+      casing.add(frontCap);
+
+      // Gear cover detail
+      const gearCap = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.145, 0.13), bodyMat);
+      gearCap.position.y = 0.015;
+      gearCap.castShadow = true;
+      casing.add(gearCap);
+
+      // Side bolts on hoist
+      [-0.068, 0.068].forEach((bx) => {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.014, 6), chainMat);
+        bolt.rotation.z = Math.PI / 2;
+        bolt.position.set(bx, 0, 0.035);
+        casing.add(bolt);
+      });
+      grpKatrol.add(casing);
+
+      // Hand pull chain loop hanging vertically from side of hoist
+      const loopCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.048, -0.16, 0.02),
+        new THREE.Vector3(0.052, -0.58, 0.025),
+        new THREE.Vector3(0.048, -0.66, 0),
+        new THREE.Vector3(0.044, -0.58, -0.025),
+        new THREE.Vector3(0.048, -0.16, -0.02)
+      ]);
+      handChainLoop = new THREE.Mesh(new THREE.TubeGeometry(loopCurve, 32, 0.0055, 8, false), chainMat);
+      grpKatrol.add(handChainLoop);
+
+      // Dynamic Load Chain (oriented from drum bottom to lower hook in real time!)
+      const chainGeo = new THREE.CylinderGeometry(0.0075, 0.0075, 1.0, 10);
+      chainGeo.translate(0, -0.5, 0); // origin at top, grows downward -Y
+      dynamicChainMesh = new THREE.Mesh(chainGeo, chainMat);
+      dynamicChainMesh.position.set(0, -0.19, 0);
+      dynamicChainMesh.castShadow = true;
+      grpKatrol.add(dynamicChainMesh);
+
+      // Dynamic Lower Hook Block
+      dynamicHookGroup = new THREE.Group();
+      const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.055, 0.026), MATERIALS.darkSteel);
+      yoke.position.y = -0.025;
+      dynamicHookGroup.add(yoke);
+      const lowHook = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.008, 10, 20, Math.PI * 1.45), chainMat);
+      lowHook.position.set(0, -0.072, 0);
+      lowHook.rotation.z = Math.PI * 0.72;
+      dynamicHookGroup.add(lowHook);
+      grpKatrol.add(dynamicHookGroup);
+    }
+    registerPartGroup(grpKatrol, 17, 'katrol');
+    assemblyRoot.add(grpKatrol);
+
+    /* =========================================================================
+       HEAVY-DUTY BLUE RATCHET STRAPS (Mounted to Rangka B, Wrap Around Cattle)
+       ========================================================================= */
+    const strapAssembly = new THREE.Group();
+    strapAssembly.name = 'RestrainingStraps';
+    swingPivot.add(strapAssembly);
+
+    const strapBands = [];
+    {
+      const strapXPositions = [-0.34, 0.34];
+      strapXPositions.forEach((sx) => {
+        const g = new THREE.Group();
+        g.position.set(sx, B_Y0 + 0.88, B_Z);
+
+        // Front tension strap + gold ratchet buckle on outer face of Rangka B (matches A_Render 3D.JPG)
+        const frontWeb = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.88, 0.012), MATERIALS.strapBlue);
+        frontWeb.position.set(0, 0, 0.044);
+        frontWeb.castShadow = true;
+        g.add(frontWeb);
+
+        const ratchetBody = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.14, 0.038), MATERIALS.buckleGold);
+        ratchetBody.position.set(0, -0.06, 0.058);
+        ratchetBody.castShadow = true;
+        g.add(ratchetBody);
+
+        const rollSpool = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.054, 16), MATERIALS.strapBlue);
+        rollSpool.rotation.z = Math.PI / 2;
+        rollSpool.position.set(0, 0.12, 0.075);
+        g.add(rollSpool);
+
+        // Inner wrap-around torso loop (snugly hugs cattle torso inside box, local -Z)
+        const loopPts = [
+          new THREE.Vector3(0, 0.36, 0.04),
+          new THREE.Vector3(0, 0.36, -0.18),
+          new THREE.Vector3(0, 0.25, -0.58),
+          new THREE.Vector3(0, -0.02, -0.63),
+          new THREE.Vector3(0, -0.27, -0.53),
+          new THREE.Vector3(0, -0.34, -0.16),
+          new THREE.Vector3(0, -0.34, 0.04)
+        ];
+        const curve = new THREE.CatmullRomCurve3(loopPts);
+        const wrapMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.022, 8, false), MATERIALS.strapBlue);
+        wrapMesh.scale.set(1.2, 1, 1);
+        wrapMesh.castShadow = true;
+        g.add(wrapMesh);
+
+        strapBands.push({ group: g, wrapMesh });
+        strapAssembly.add(g);
+      });
+    }
+
+    /* =========================================================================
+       STYLIZED CAD CATTLE REFERENCE MANNEQUIN (Toggleable, Walks & Tips with Frame B)
+       ========================================================================= */
+    const cattleRoot = new THREE.Group();
+    cattleRoot.name = 'CattleReferenceMesh';
+    // Attached to swingPivot so it tips & rolls seamlessly with Frame B!
+    swingPivot.add(cattleRoot);
+
+    const cattleLegs = [];
+    function buildStylizedCattle() {
+      const cow = new THREE.Group();
+      const shell = MATERIALS.cattleShell;
+      const wire = MATERIALS.cattleWire;
+
+      function addLimbPart(geo, pos, rot = [0, 0, 0], scale = [1, 1, 1]) {
+        const m1 = new THREE.Mesh(geo, shell);
+        m1.position.set(...pos);
+        m1.rotation.set(...rot);
+        m1.scale.set(...scale);
+        m1.userData.ignoreRaycast = true;
+
+        const m2 = new THREE.Mesh(geo, wire);
+        m2.position.copy(m1.position);
+        m2.rotation.copy(m1.rotation);
+        m2.scale.copy(m1.scale).multiplyScalar(1.006);
+        m2.userData.ignoreRaycast = true;
+
+        const holder = new THREE.Group();
+        holder.add(m1, m2);
+        return holder;
+      }
+
+      // Sculpted Barrel Torso (oriented along X, head toward -X)
+      const torsoGeo = new THREE.CapsuleGeometry(0.28, 0.92, 12, 22);
+      torsoGeo.rotateZ(Math.PI / 2);
+      cow.add(addLimbPart(torsoGeo, [0.04, 0.92, 0], [0, 0, 0], [1.0, 1.12, 0.92]));
+
+      // Withers / Shoulder hump
+      cow.add(addLimbPart(new THREE.SphereGeometry(0.27, 16, 14), [-0.42, 1.02, 0], [0, 0, 0], [1.1, 1.06, 0.88]));
+
+      // Hindquarters / Rump
+      cow.add(addLimbPart(new THREE.SphereGeometry(0.26, 16, 14), [0.52, 0.98, 0], [0, 0, 0], [1.12, 1.04, 0.90]));
+
+      // Neck extending forward toward -X (aligned over the 500x200 head support arm)
+      const neckGeo = new THREE.CylinderGeometry(0.145, 0.21, 0.44, 16);
+      cow.add(addLimbPart(neckGeo, [-0.74, 1.06, 0], [0, 0, Math.PI * 0.42]));
+
+      // Head & Muzzle (reaching out around X = -1.05 to -1.28)
+      const headGeo = new THREE.SphereGeometry(0.155, 16, 14);
+      cow.add(addLimbPart(headGeo, [-0.98, 1.12, 0], [0, 0, 0.2], [1.35, 0.95, 0.85]));
+      const muzzleGeo = new THREE.CylinderGeometry(0.085, 0.115, 0.24, 14);
+      cow.add(addLimbPart(muzzleGeo, [-1.18, 1.02, 0], [0, 0, Math.PI * 0.34]));
+
+      // Ears & Small Horns
+      [-0.14, 0.14].forEach((ez) => {
+        const ear = new THREE.ConeGeometry(0.042, 0.14, 8);
+        cow.add(addLimbPart(ear, [-0.94, 1.19, ez], [ez > 0 ? 0.95 : -0.95, 0, 0.2]));
+        const horn = new THREE.ConeGeometry(0.022, 0.11, 8);
+        cow.add(addLimbPart(horn, [-0.96, 1.26, ez * 0.65], [ez > 0 ? 0.45 : -0.45, 0, 0.25]));
+      });
+
+      // Tail
+      const tailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.75, 1.05, 0),
+        new THREE.Vector3(0.84, 0.86, 0),
+        new THREE.Vector3(0.83, 0.56, 0)
+      ]);
+      cow.add(addLimbPart(new THREE.TubeGeometry(tailCurve, 12, 0.022, 8, false), [0, 0, 0]));
+
+      // 4 Articulated Legs (for walking animation in Step 2!)
+      const legCoords = [
+        { x: -0.46, z: -0.15, phase: 0 },
+        { x: -0.46, z:  0.15, phase: Math.PI },
+        { x:  0.48, z: -0.15, phase: Math.PI },
+        { x:  0.48, z:  0.15, phase: 0 }
+      ];
+      legCoords.forEach(({ x, z, phase }) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, 0.72, z);
+        const upper = new THREE.CylinderGeometry(0.068, 0.05, 0.38, 10);
+        pivot.add(addLimbPart(upper, [0, -0.18, 0]));
+        const lower = new THREE.CylinderGeometry(0.046, 0.042, 0.34, 10);
+        pivot.add(addLimbPart(lower, [0, -0.52, 0]));
+        const hoof = new THREE.CylinderGeometry(0.046, 0.054, 0.06, 10);
+        pivot.add(addLimbPart(hoof, [0, -0.69, 0]));
+        pivot.userData.phase = phase;
+        cattleLegs.push(pivot);
+        cow.add(pivot);
+      });
+
+      return cow;
+    }
+    const cattleModel = buildStylizedCattle();
+    // Place cattle inside the box corridor (in swingPivot local coordinates when tilt = 0°):
+    // World floor Alas A is at Y = 0.242 -> local y = 0.242 - 0.238 = +0.004
+    // Corridor center Z = 0.02 -> local z = 0.02 - 0.438 = -0.418
+    cattleModel.position.set(0, 0.006, -0.38);
+    cattleRoot.add(cattleModel);
+
+    // Step 9 Ergonomic Safety Access Zone Indicator on Floor
+    const slaughterZoneMesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.08, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0x10b981, transparent: true, opacity: 0, side: THREE.DoubleSide
+      })
+    );
+    slaughterZoneMesh.rotation.x = -Math.PI / 2;
+    slaughterZoneMesh.position.set(-0.25, 0.004, 1.65);
+    slaughterZoneMesh.userData.ignoreRaycast = true;
+    scene.add(slaughterZoneMesh);
+
+    /* =========================================================================
+       4. EXPLODED VIEW VECTORS & DASHED ALIGNMENT GUIDE LINES
+       ========================================================================= */
+    const EXPLODE_SPEC = [
+      { obj: grpPlatPipa3,    delta: new THREE.Vector3(0, -0.28, 0),     anchor: new THREE.Vector3(0, 0.02, -0.45) },
+      { obj: grpPlatPipa25,   delta: new THREE.Vector3(0, -0.28, 0),     anchor: new THREE.Vector3(0, 0.02, 0.40) },
+      { obj: grpAlasA,        delta: new THREE.Vector3(0, 0.34, 0),      anchor: new THREE.Vector3(0, 0.24, 0) },
+      { obj: grpRangkaC,      delta: new THREE.Vector3(0, 0, -0.58),     anchor: new THREE.Vector3(0, 1.2, -0.40) },
+      { obj: grpPengaitC,     delta: new THREE.Vector3(0, 0.32, -0.58),  anchor: new THREE.Vector3(0, 2.40, -0.35) },
+      { obj: grpKatrol,       delta: new THREE.Vector3(0, 0.20, -0.22),  anchor: hoistAnchorPos.clone(), basePos: hoistAnchorPos.clone() },
+      { obj: grpRangkaB,      delta: new THREE.Vector3(0, 0, 0.56),      anchor: new THREE.Vector3(0, 0.9, 0.48), inPivot: true },
+      { obj: grpAlasB,        delta: new THREE.Vector3(0, 0.14, 0.26),   anchor: new THREE.Vector3(0, 0.9, 0.44), inPivot: true },
+      { obj: grpPengaitB,     delta: new THREE.Vector3(0, 0.30, 0.56),   anchor: new THREE.Vector3(0, 1.74, 0.48), inPivot: true },
+      { obj: grpPlatRoda,     delta: new THREE.Vector3(0, 0, 0.86),      anchor: new THREE.Vector3(0, 0.9, 0.52), inPivot: true },
+      { obj: grpRodaRem,      delta: new THREE.Vector3(0, 0, 1.12),      anchor: new THREE.Vector3(-0.76, 0.9, 0.56), inPivot: true },
+      { obj: grpRodaTanpaRem, delta: new THREE.Vector3(0, 0, 1.12),      anchor: new THREE.Vector3(0.76, 0.9, 0.56), inPivot: true },
+      { obj: grpEngselPerebah,delta: new THREE.Vector3(0, 0, 0.24),      anchor: new THREE.Vector3(0, PIVOT_Y, PIVOT_Z) },
+      { obj: grpEngselPintuC, delta: new THREE.Vector3(0, 0, -0.58),     anchor: new THREE.Vector3(0, 0.9, -0.40) },
+      { obj: grpEngselPintuB, delta: new THREE.Vector3(0, 0, 0.56),      anchor: new THREE.Vector3(0, 0.9, 0.48), inPivot: true }
+    ];
+
+    // Dashed CAD Alignment Guide Lines
+    const guideMat = new THREE.LineDashedMaterial({
+      color: 0x38bdf8,
+      dashSize: 0.045,
+      gapSize: 0.03,
+      transparent: true,
+      opacity: 0
+    });
+
+    const guideLines = [];
+    const GUIDE_PAIRS = [
+      // Base to Rangka C
+      [new THREE.Vector3(-0.85, 0.24, -0.40), new THREE.Vector3(-0.85, 0.24, -0.98)],
+      [new THREE.Vector3( 0.85, 0.24, -0.40), new THREE.Vector3( 0.85, 0.24, -0.98)],
+      // Base to Alas A
+      [new THREE.Vector3(0, 0.24, 0), new THREE.Vector3(0, 0.58, 0)],
+      // Base to Rangka B & Wheels
+      [new THREE.Vector3(-0.76, 0.66, 0.48), new THREE.Vector3(-0.76, 0.66, 1.60)],
+      [new THREE.Vector3( 0.76, 0.66, 0.48), new THREE.Vector3( 0.76, 0.66, 1.60)],
+      // Gates outward along ±X
+      [new THREE.Vector3(-0.895, 0.97, 0), new THREE.Vector3(-1.55, 0.97, 0)],
+      [new THREE.Vector3( 0.895, 0.97, 0), new THREE.Vector3( 1.55, 0.97, 0)],
+      // Hinge Pins outward along ±X
+      [new THREE.Vector3(-0.76, PIVOT_Y, PIVOT_Z), new THREE.Vector3(-1.42, PIVOT_Y, PIVOT_Z)],
+      [new THREE.Vector3( 0.76, PIVOT_Y, PIVOT_Z), new THREE.Vector3( 1.42, PIVOT_Y, PIVOT_Z)],
+      // Foot plates downward
+      [new THREE.Vector3(-0.85, 0.01, 0.40), new THREE.Vector3(-0.85, -0.27, 0.40)],
+      [new THREE.Vector3( 0.85, 0.01, 0.40), new THREE.Vector3( 0.85, -0.27, 0.40)]
+    ];
+
+    const guideGroup = new THREE.Group();
+    GUIDE_PAIRS.forEach(([a, b]) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+      const line = new THREE.Line(geo, guideMat);
+      line.computeLineDistances();
+      guideLines.push({ line, a, b });
+      guideGroup.add(line);
+    });
+    scene.add(guideGroup);
+
+    /* =========================================================================
+       5. APPLICATION STATE, ANIMATION INTERPOLATION & KINEMATICS
+       ========================================================================= */
+    let currentLang = 'id';
+    let currentTab = 'explode';
+    let explodeTarget = 0; // 0..1
+    let explodeCurrent = 0;
+    let showCattle = true;
+    let showGuides = true;
+    let wireframeMode = false;
+    let selectedItemId = null;
+
+    let currentStepIndex = 0; // 0..8
+    let autoPlayActive = false;
+    let autoPlayTimer = 0;
+    const AUTO_PLAY_INTERVAL = 4.6; // seconds per step
+
+    // Continuous Kinematic State (smoothly lerped at 60fps)
+    const kinCur = {
+      gateRear: 0, gateFront: 0, gateDetach: 0,
+      cattleX: 2.35, cattleAlpha: 0,
+      strap: 0, pulleyMounted: 0, pulleyHooked: 0,
+      tiltDeg: 0, pinsOut: 0, bedRoll: 0, slaughterZone: 0
+    };
+    const kinTarget = { ...kinCur };
+
+    function applyStepTarget(index, moveCamera = true) {
+      currentStepIndex = Math.max(0, Math.min(SOP_STEPS.length - 1, index));
+      const s = SOP_STEPS[currentStepIndex];
+
+      // Auto-assemble if user enters SOP simulation while exploded
+      if (explodeTarget > 0) {
+        setExplodeTarget(0);
+      }
+
+      kinTarget.gateRear = s.state.gateRear;
+      kinTarget.gateFront = s.state.gateFront;
+      kinTarget.gateDetach = s.state.gateDetach;
+      kinTarget.cattleX = s.state.cattleX;
+      kinTarget.cattleAlpha = s.state.cattleVisible ? 1 : 0;
+      kinTarget.strap = s.state.strap;
+      kinTarget.pulleyMounted = s.state.pulleyMounted;
+      kinTarget.pulleyHooked = s.state.pulleyHooked;
+      kinTarget.tiltDeg = s.state.tiltDeg;
+      kinTarget.pinsOut = s.state.pinsOut;
+      kinTarget.bedRoll = s.state.bedRoll;
+      kinTarget.slaughterZone = s.state.slaughterZone;
+
+      if (moveCamera && s.cam) {
+        flyCamera(s.cam.pos, s.cam.target);
+      }
+      renderSopUI();
+    }
+
+    function flyCamera(posArr, targetArr) {
+      camGoalPos.set(...posArr);
+      camGoalTarget.set(...targetArr);
+      camLerpActive = true;
+    }
+
+    function setExplodeTarget(val01) {
+      explodeTarget = Math.max(0, Math.min(1, val01));
+      const pct = Math.round(explodeTarget * 100);
+      document.getElementById('explode-slider').value = pct;
+      document.getElementById('explode-pct-label').textContent = `${pct}%`;
+      document.getElementById('hud-explode-val').textContent = `${pct}%`;
+      const btn = document.getElementById('btn-toggle-explode');
+      btn.textContent = explodeTarget > 0.5 ? UI_TEXT[currentLang].btnAssemble : UI_TEXT[currentLang].btnExplode;
+
+      // When exploding, gently reset SOP kinematics to upright assembled base & frame full exploded view cleanly
+      if (explodeTarget > 0.02) {
+        stopAutoPlay();
+        kinTarget.tiltDeg = 0;
+        kinTarget.bedRoll = 0;
+        kinTarget.gateRear = 0;
+        kinTarget.gateFront = 0;
+        kinTarget.gateDetach = 0;
+        kinTarget.pinsOut = 0;
+        kinTarget.pulleyMounted = 1;
+        kinTarget.pulleyHooked = 0;
+        kinTarget.strap = 0;
+        kinTarget.slaughterZone = 0;
+        if (explodeTarget >= 0.85) {
+          flyCamera([5.1, 3.35, 5.4], [0, 0.78, 0.15]);
+        }
+      } else {
+        flyCamera([4.1, 2.95, 4.45], [0, 0.72, 0.08]);
+      }
+    }
+
+    // Dynamic Hoist Chain Updater (connects hoist drum to Pengait Rangka B in world space!)
+    const tmpHookWorld = new THREE.Vector3();
+    const tmpDrumWorld = new THREE.Vector3();
+    const tmpLocalEnd = new THREE.Vector3();
+    const downVec = new THREE.Vector3(0, -1, 0);
+
+    function updateDynamicHoistChain() {
+      // Top of chain inside grpKatrol is (0, -0.19, 0)
+      if (kinCur.pulleyHooked > 0.05 && explodeCurrent < 0.05) {
+        // Compute world position of Pengait Rangka B loop
+        tmpHookWorld.set(0, B_Y0 + 1.74, B_Z - 0.06);
+        swingPivot.localToWorld(tmpHookWorld);
+
+        // Convert target into grpKatrol local space
+        tmpLocalEnd.copy(tmpHookWorld);
+        grpKatrol.worldToLocal(tmpLocalEnd);
+
+        const startLocal = new THREE.Vector3(0, -0.19, 0);
+        const freeHangEnd = new THREE.Vector3(0, -0.78, 0);
+        const lerpedEnd = freeHangEnd.lerp(tmpLocalEnd, kinCur.pulleyHooked);
+
+        const chainVec = new THREE.Vector3().subVectors(lerpedEnd, startLocal);
+        const dist = Math.max(0.15, chainVec.length() - 0.06);
+
+        dynamicChainMesh.position.copy(startLocal);
+        dynamicChainMesh.scale.set(1, dist, 1);
+        dynamicChainMesh.quaternion.setFromUnitVectors(downVec, chainVec.clone().normalize());
+
+        dynamicHookGroup.position.copy(startLocal).addScaledVector(chainVec.normalize(), dist);
+        dynamicHookGroup.quaternion.copy(dynamicChainMesh.quaternion);
+      } else {
+        // Free vertical hang
+        const hangLen = 0.56;
+        dynamicChainMesh.position.set(0, -0.19, 0);
+        dynamicChainMesh.scale.set(1, hangLen, 1);
+        dynamicChainMesh.quaternion.identity();
+        dynamicHookGroup.position.set(0, -0.19 - hangLen, 0);
+        dynamicHookGroup.quaternion.identity();
+      }
+    }
+
+    /* =========================================================================
+       6. RAYCASTING (TAP / CLICK TO INSPECT) & HIGHLIGHTING
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0, time: 0 };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY, time: performance.now() };
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      const dt = performance.now() - pointerDownPos.time;
+      // Only trigger pick on quick tap (not orbit drag)
+      if (Math.hypot(dx, dy) < 8 && dt < 360) {
+        pickPartAt(e.clientX, e.clientY);
+      }
+    });
+
+    function pickPartAt(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(selectableMeshes, false);
+      if (hits.length > 0) {
+        const itemId = hits[0].object.userData.itemId;
+        if (itemId) {
+          selectItem(itemId);
+          hideTapHint();
+          return;
+        }
+      }
+      clearSelection();
+    }
+
+    function selectItem(itemId, focusCamera = false) {
+      clearHighlightMaterials();
+      selectedItemId = itemId;
+
+      const groups = bomGroupRegistry[itemId] || [];
+      const box = new THREE.Box3();
+      const visitedMats = new Set();
+      groups.forEach((grp) => {
+        box.expandByObject(grp);
+        grp.traverse((obj) => {
+          if (obj.isMesh && obj.material && obj.material.emissive && !visitedMats.has(obj.material)) {
+            visitedMats.add(obj.material);
+            if (obj.material.userData._origEmissive === undefined) {
+              obj.material.userData._origEmissive = obj.material.emissive.getHex();
+              obj.material.userData._origEmissiveInt = obj.material.emissiveIntensity;
+            }
+            obj.material.emissive.setHex(0xf59e0b);
+            obj.material.emissiveIntensity = 0.52;
+          }
+        });
+      });
+
+      if (focusCamera && !box.isEmpty()) {
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const radius = Math.max(0.85, size.length() * 1.25);
+        const dir = new THREE.Vector3().subVectors(camera.position, controls.target).normalize();
+        const goal = center.clone().addScaledVector(dir, radius + 1.5);
+        goal.y = Math.max(0.85, goal.y);
+        flyCamera([goal.x, goal.y, goal.z], [center.x, center.y, center.z]);
+      }
+
+      updateInspectorCard();
+      highlightBomRow(itemId);
+      highlightSubAsmChip(itemId);
+    }
+
+    function clearHighlightMaterials() {
+      if (!selectedItemId) return;
+      const groups = bomGroupRegistry[selectedItemId] || [];
+      const visitedMats = new Set();
+      groups.forEach((grp) => {
+        grp.traverse((obj) => {
+          if (obj.isMesh && obj.material && obj.material.emissive && !visitedMats.has(obj.material)) {
+            visitedMats.add(obj.material);
+            if (obj.material.userData._origEmissive !== undefined) {
+              obj.material.emissive.setHex(obj.material.userData._origEmissive);
+              obj.material.emissiveIntensity = obj.material.userData._origEmissiveInt || 0;
+            }
+          }
+        });
+      });
+    }
+
+    function clearSelection() {
+      clearHighlightMaterials();
+      selectedItemId = null;
+      document.getElementById('inspector-card').classList.remove('visible');
+      highlightBomRow(null);
+      highlightSubAsmChip(null);
+    }
+
+    function updateInspectorCard() {
+      const card = document.getElementById('inspector-card');
+      if (!selectedItemId) {
+        card.classList.remove('visible');
+        return;
+      }
+      const item = BOM_DATA.find((b) => b.id === selectedItemId);
+      if (!item) return;
+
+      const t = UI_TEXT[currentLang];
+      document.getElementById('insp-badge').textContent = `${t.itemPrefix} #${item.id}`;
+      document.getElementById('insp-name').textContent = item.name[currentLang];
+      document.getElementById('insp-material').textContent = item.material[currentLang];
+      document.getElementById('insp-qty').textContent = `${item.qty} ${t.unitLabel}`;
+      document.getElementById('insp-dim').textContent = item.dim;
+      document.getElementById('insp-desc').textContent = item.desc[currentLang];
+      card.classList.add('visible');
+    }
+
+    /* =========================================================================
+       7. UI BINDINGS, BILINGUAL ENGINE & DRAWER INTERACTION
+       ========================================================================= */
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.getElementById('btn-lang-id').classList.toggle('active', lang === 'id');
+      document.getElementById('btn-lang-en').classList.toggle('active', lang === 'en');
+
+      const dict = UI_TEXT[lang];
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+
+      document.getElementById('bom-search').placeholder = dict.bomPlaceholder;
+      document.getElementById('btn-toggle-explode').textContent =
+        explodeTarget > 0.5 ? dict.btnAssemble : dict.btnExplode;
+      document.getElementById('toggle-cattle').textContent =
+        showCattle ? dict.toggleCattleOn : dict.toggleCattleOff;
+      document.getElementById('toggle-guides').textContent =
+        showGuides ? dict.toggleGuidesOn : dict.toggleGuidesOff;
+      document.getElementById('btn-sop-play').textContent =
+        autoPlayActive ? dict.btnPause : dict.btnAutoPlay;
+
+      renderSubAsmChips();
+      renderSopUI();
+      renderBomTable(document.getElementById('bom-search').value);
+      updateInspectorCard();
+    }
+
+    function renderSubAsmChips() {
+      const wrap = document.getElementById('subasm-chips');
+      wrap.innerHTML = '';
+      SUB_ASSEMBLIES.forEach((sa) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip-btn' + (selectedItemId === sa.itemId ? ' amber-active' : '');
+        btn.textContent = sa.label[currentLang];
+        btn.dataset.itemId = sa.itemId;
+        btn.addEventListener('click', () => {
+          if (selectedItemId === sa.itemId) {
+            clearSelection();
+          } else {
+            selectItem(sa.itemId, true);
+          }
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function highlightSubAsmChip(itemId) {
+      document.querySelectorAll('#subasm-chips .chip-btn').forEach((btn) => {
+        btn.classList.toggle('amber-active', Number(btn.dataset.itemId) === itemId);
+      });
+    }
+
+    // Stepper & SOP UI
+    function buildStepper() {
+      const track = document.getElementById('stepper-track');
+      track.innerHTML = '';
+      SOP_STEPS.forEach((s, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'step-pill';
+        btn.textContent = s.step;
+        btn.addEventListener('click', () => {
+          stopAutoPlay();
+          applyStepTarget(idx, true);
+        });
+        track.appendChild(btn);
+      });
+    }
+
+    function renderSopUI() {
+      const s = SOP_STEPS[currentStepIndex];
+      document.getElementById('sop-title').textContent = s.title[currentLang];
+      document.getElementById('sop-badge').textContent = `${s.step} / ${SOP_STEPS.length}`;
+      document.getElementById('sop-desc').textContent = s.desc[currentLang];
+      document.getElementById('sop-safety-text').textContent = s.safety[currentLang];
+
+      const pills = document.querySelectorAll('#stepper-track .step-pill');
+      pills.forEach((p, idx) => {
+        p.classList.toggle('active', idx === currentStepIndex);
+        p.classList.toggle('done', idx < currentStepIndex);
+        if (idx === currentStepIndex) {
+          p.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      });
+    }
+
+    function startAutoPlay() {
+      autoPlayActive = true;
+      autoPlayTimer = 0;
+      document.getElementById('btn-sop-play').textContent = UI_TEXT[currentLang].btnPause;
+      if (currentStepIndex === SOP_STEPS.length - 1) {
+        applyStepTarget(0, true);
+      } else {
+        applyStepTarget(currentStepIndex, true);
+      }
+    }
+
+    function stopAutoPlay() {
+      autoPlayActive = false;
+      document.getElementById('btn-sop-play').textContent = UI_TEXT[currentLang].btnAutoPlay;
+    }
+
+    // 17-Item BoM Table
+    function renderBomTable(filterQuery = '') {
+      const tbody = document.getElementById('bom-tbody');
+      const q = filterQuery.trim().toLowerCase();
+      tbody.innerHTML = '';
+
+      BOM_DATA.forEach((item) => {
+        const name = item.name[currentLang];
+        const mat = item.material[currentLang];
+        if (q && !name.toLowerCase().includes(q) && !mat.toLowerCase().includes(q) && !String(item.id).includes(q)) {
+          return;
+        }
+        const tr = document.createElement('tr');
+        tr.dataset.itemId = item.id;
+        if (selectedItemId === item.id) tr.classList.add('selected');
+        tr.innerHTML = `
+          <td class="item-no">${item.id}</td>
+          <td class="part-name">${name}</td>
+          <td>${mat}</td>
+          <td class="qty-col">${item.qty}</td>
+        `;
+        tr.addEventListener('click', () => {
+          selectItem(item.id, true);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function highlightBomRow(itemId) {
+      document.querySelectorAll('#bom-tbody tr').forEach((tr) => {
+        tr.classList.toggle('selected', Number(tr.dataset.itemId) === itemId);
+      });
+    }
+
+    // Tap Hint helper
+    function hideTapHint() {
+      document.getElementById('tap-hint').classList.add('hidden');
+    }
+    setTimeout(hideTapHint, 7500);
+
+    // Event Listeners
+    document.getElementById('btn-lang-id').addEventListener('click', () => setLanguage('id'));
+    document.getElementById('btn-lang-en').addEventListener('click', () => setLanguage('en'));
+    document.getElementById('btn-close-insp').addEventListener('click', clearSelection);
+
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      flyCamera([4.1, 2.95, 4.45], [0, 0.72, 0.08]);
+    });
+
+    // Bottom Sheet Tabs & Collapse
+    const bottomSheet = document.getElementById('bottom-sheet');
+    const tapHintEl = document.getElementById('tap-hint');
+    document.getElementById('btn-collapse').addEventListener('click', () => {
+      const collapsed = bottomSheet.classList.toggle('collapsed');
+      tapHintEl.classList.toggle('drawer-collapsed', collapsed);
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        currentTab = tab;
+        bottomSheet.classList.remove('collapsed');
+        tapHintEl.classList.remove('drawer-collapsed');
+
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const isAct = b.dataset.tab === tab;
+          b.classList.toggle('active', isAct);
+          b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-pane').forEach((pane) => {
+          pane.classList.toggle('active', pane.id === `pane-${tab}`);
+        });
+
+        if (tab === 'sop') {
+          applyStepTarget(currentStepIndex, true);
+        }
+      });
+    });
+
+    // Explode Slider & Quick Button
+    document.getElementById('explode-slider').addEventListener('input', (e) => {
+      setExplodeTarget(Number(e.target.value) / 100);
+    });
+    document.getElementById('btn-toggle-explode').addEventListener('click', () => {
+      setExplodeTarget(explodeTarget > 0.5 ? 0 : 1);
+    });
+
+    // Display Toggles & Camera Presets
+    document.getElementById('toggle-cattle').addEventListener('click', (e) => {
+      showCattle = !showCattle;
+      e.currentTarget.classList.toggle('active', showCattle);
+      e.currentTarget.textContent = showCattle
+        ? UI_TEXT[currentLang].toggleCattleOn
+        : UI_TEXT[currentLang].toggleCattleOff;
+    });
+
+    document.getElementById('toggle-guides').addEventListener('click', (e) => {
+      showGuides = !showGuides;
+      e.currentTarget.classList.toggle('active', showGuides);
+      e.currentTarget.textContent = showGuides
+        ? UI_TEXT[currentLang].toggleGuidesOn
+        : UI_TEXT[currentLang].toggleGuidesOff;
+    });
+
+    document.getElementById('toggle-wireframe').addEventListener('click', (e) => {
+      wireframeMode = !wireframeMode;
+      e.currentTarget.classList.toggle('active', wireframeMode);
+      assemblyRoot.traverse((obj) => {
+        if (obj.isMesh && !obj.userData.ignoreRaycast && obj.material) {
+          obj.material.wireframe = wireframeMode;
+        }
+      });
+    });
+
+    const CAM_PRESETS = {
+      iso:   { pos: [4.1,  2.95, 4.45], target: [0, 0.72, 0.08] },
+      front: { pos: [0.0,  1.55, 5.15], target: [0, 0.85, 0] },
+      side:  { pos: [4.85, 1.55, 0.25], target: [0, 0.85, 0.15] },
+      top:   { pos: [0.0,  5.65, 0.02], target: [0, 0.35, 0.15] }
+    };
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = CAM_PRESETS[btn.dataset.cam];
+        if (preset) flyCamera(preset.pos, preset.target);
+      });
+    });
+
+    // SOP Transport Buttons
+    document.getElementById('btn-sop-prev').addEventListener('click', () => {
+      stopAutoPlay();
+      applyStepTarget(currentStepIndex - 1, true);
+    });
+    document.getElementById('btn-sop-next').addEventListener('click', () => {
+      stopAutoPlay();
+      applyStepTarget(currentStepIndex + 1, true);
+    });
+    document.getElementById('btn-sop-play').addEventListener('click', () => {
+      if (autoPlayActive) stopAutoPlay();
+      else startAutoPlay();
+    });
+
+    // BoM Live Search
+    document.getElementById('bom-search').addEventListener('input', (e) => {
+      renderBomTable(e.target.value);
+    });
+
+    /* =========================================================================
+       8. MAIN 60FPS ANIMATION LOOP
+       ========================================================================= */
+    const clock = new THREE.Clock();
+    let firstFrameDone = false;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+      const damp = 1 - Math.exp(-5.5 * dt);
+
+      // 1. Auto-Play Stepper Progression
+      if (autoPlayActive) {
+        autoPlayTimer += dt;
+        if (autoPlayTimer >= AUTO_PLAY_INTERVAL) {
+          autoPlayTimer = 0;
+          if (currentStepIndex < SOP_STEPS.length - 1) {
+            applyStepTarget(currentStepIndex + 1, true);
+          } else {
+            stopAutoPlay();
+          }
+        }
+      }
+
+      // 2. Smooth Exploded View Interpolation
+      explodeCurrent += (explodeTarget - explodeCurrent) * (1 - Math.exp(-7.5 * dt));
+
+      EXPLODE_SPEC.forEach((item) => {
+        const base = item.basePos || new THREE.Vector3(0, 0, 0);
+        item.obj.position.set(
+          base.x + item.delta.x * explodeCurrent,
+          base.y + item.delta.y * explodeCurrent,
+          base.z + item.delta.z * explodeCurrent
+        );
+      });
+
+      // Explode gates & gate hinges outward along ±X
+      const gateExpX = 0.62 * explodeCurrent;
+      const hingeExpX = 0.28 * explodeCurrent;
+
+      // 3. Smooth 9-Step Kinematic State Interpolation
+      Object.keys(kinCur).forEach((k) => {
+        kinCur[k] += (kinTarget[k] - kinCur[k]) * damp;
+      });
+
+      // Apply Swinging Cradle Tilt (0° -> 90°) & Roll-out
+      const tiltRad = THREE.MathUtils.degToRad(kinCur.tiltDeg);
+      swingPivot.rotation.x = tiltRad;
+      swingRollGroup.position.z = kinCur.bedRoll;
+
+      // Update live Tilt Angle HUD
+      document.getElementById('hud-angle-val').textContent = `${Math.round(kinCur.tiltDeg)}°`;
+
+      // Apply Gates (Rangka D) Swing + Lift + Explode
+      gateFrontPivot.position.set(-0.895 - gateExpX, kinCur.gateDetach * 0.14, -halfW);
+      gateFrontPivot.rotation.y = -kinCur.gateFront * (Math.PI * 0.56);
+
+      gateRearPivot.position.set(0.895 + gateExpX, kinCur.gateDetach * 0.14, -halfW);
+      gateRearPivot.rotation.y = kinCur.gateRear * (Math.PI * 0.56);
+
+      // Gate hinge sleeves scale slightly outward along X during explode
+      grpEngselPintuC.scale.set(1 + hingeExpX * 0.22, 1, 1);
+      grpEngselPintuB.scale.set(1 + hingeExpX * 0.22, 1, 1);
+
+      // Apply Hinge Locking Pins (Batang Engsel Rebah): pull out in Step 7 OR Explode View
+      const pinPull = Math.max(kinCur.pinsOut * 0.44, explodeCurrent * 0.52);
+      pinLeft.position.x = -pinPull;
+      pinRight.position.x = pinPull;
+
+      // Apply Pulley Visibility/Scale (clean fade-in/scale when mounted or in explode mode)
+      const pulleyVis = Math.max(kinCur.pulleyMounted, explodeCurrent > 0.01 ? 1 : 0, currentTab === 'explode' ? 1 : 0);
+      grpKatrol.visible = pulleyVis > 0.03;
+      grpKatrol.scale.setScalar(0.3 + 0.7 * Math.min(1, pulleyVis));
+      updateDynamicHoistChain();
+
+      // Apply Heavy-Duty Blue Ratchet Straps
+      const strapVis = kinCur.strap * (1 - Math.min(1, explodeCurrent * 2.5));
+      strapAssembly.visible = strapVis > 0.04;
+      strapBands.forEach(({ group, wrapMesh }) => {
+        group.scale.set(1, 0.3 + 0.7 * strapVis, 0.25 + 0.75 * strapVis);
+        wrapMesh.visible = strapVis > 0.25;
+      });
+
+      // Apply Stylized Cattle Model (visible in Explode tab if toggled ON, or in SOP Steps 2-9)
+      const cattleActive = showCattle && (currentTab === 'sop' ? kinCur.cattleAlpha > 0.05 : explodeCurrent < 0.08);
+      cattleRoot.visible = cattleActive;
+      if (cattleActive) {
+        const targetCattleX = currentTab === 'sop' ? kinCur.cattleX : 0;
+        cattleModel.position.x = targetCattleX;
+
+        // Subtle walking stride while entering in Step 2
+        const walkSpeed = Math.abs(kinTarget.cattleX - kinCur.cattleX);
+        const strideAmp = Math.min(0.32, walkSpeed * 0.55);
+        cattleLegs.forEach((leg) => {
+          leg.rotation.z = Math.sin(elapsed * 8.5 + leg.userData.phase) * strideAmp;
+        });
+        cattleModel.position.y = 0.006 + Math.abs(Math.sin(elapsed * 8.5)) * strideAmp * 0.06;
+      }
+
+      // Step 9 Ergonomic Safety Zone Ring Pulse
+      slaughterZoneMesh.material.opacity = kinCur.slaughterZone * (0.28 + 0.14 * Math.sin(elapsed * 3.2));
+      slaughterZoneMesh.position.z = 1.15 + kinCur.bedRoll;
+
+      // Alignment Guide Lines visibility
+      const guideOpacity = showGuides ? Math.min(0.72, explodeCurrent * 1.4) : 0;
+      guideMat.opacity = guideOpacity;
+      guideGroup.visible = guideOpacity > 0.01;
+
+      // Smooth Camera Auto-Framing
+      if (camLerpActive) {
+        camera.position.lerp(camGoalPos, damp);
+        controls.target.lerp(camGoalTarget, damp);
+        if (camera.position.distanceTo(camGoalPos) < 0.015 && controls.target.distanceTo(camGoalTarget) < 0.015) {
+          camLerpActive = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      if (!firstFrameDone) {
+        firstFrameDone = true;
+        document.getElementById('loader-overlay').classList.add('hidden');
+      }
+    }
+
+    // Handle Viewport Resize & Orientation Changes smoothly
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    // Initialize UI & Default State
+    buildStepper();
+    setLanguage('id');
+    // Start in clean assembled state with Pulley & Cattle reference visible
+    kinTarget.pulleyMounted = 1;
+    kinTarget.cattleAlpha = 1;
+    kinTarget.cattleX = 0;
+    kinCur.pulleyMounted = 1;
+    kinCur.cattleAlpha = 1;
+    kinCur.cattleX = 0;
+    animate();
+  </script>
+</body>
+</html>
